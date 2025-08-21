@@ -1,0 +1,80 @@
+{
+  "boy": {
+    "name": "Ork Boy",
+    "hp": 90,
+    "max_hp": 90,
+    "attack": 18,
+    "defense": 8,
+    "move_range": 3,
+    "attack_range": 1,
+    "abilities": ["choppa", "waaagh"],
+    "size": [1, 1],
+    "is_weak_to_explosives": true,
+    "faction": "orks"
+  },
+  "nob": {
+    "name": "Ork Nob",
+    "hp": 120,
+    "max_hp": 120,
+    "attack": 25,
+    "defense": 12,
+    "move_range": 2,
+    "attack_range": 1,
+    "abilities": ["power_klaw", "mob_rule"],
+    "size": [1, 1],
+    "is_weak_to_explosives": true,
+    "faction": "orks"
+  },
+  "shoota": {
+    "name": "Ork Shoota Boy",
+    "hp": 85,
+    "max_hp": 85,
+    "attack": 15,
+    "defense": 7,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["shoota", "more_dakka"],
+    "size": [1, 1],
+    "faction": "orks"
+  },
+  "loota": {
+    "name": "Ork Loota",
+    "hp": 85,
+    "max_hp": 85,
+    "attack": 16,
+    "defense": 7,
+    "move_range": 3,
+    "attack_range": 3,
+    "abilities": ["deffgun", "more_dakka"],
+    "size": [1, 1],
+    "faction": "orks"
+  },
+  "warboss": {
+    "name": "Ork Warboss",
+    "hp": 200,
+    "max_hp": 200,
+    "attack": 35,
+    "defense": 18,
+    "move_range": 3,
+    "attack_range": 1,
+    "abilities": ["power_klaw", "waaagh", "attack_squig"],
+    "size": [1, 1],
+    "is_weak_to_explosives": true,
+    "faction": "orks"
+  },
+  "battle_wagon": {
+    "name": "Ork Battle Wagon",
+    "hp": 250,
+    "max_hp": 250,
+    "attack": 30,
+    "defense": 20,
+    "move_range": 2,
+    "attack_range": 2,
+    "abilities": ["big_shoota", "heavy_armor", "transport"],
+    "size": [2, 2],
+    "is_weak_to_explosives": false,
+    "faction": "orks",
+    "transport_capacity": 5,
+    "unit_type": "vehicle"
+  }
+} 

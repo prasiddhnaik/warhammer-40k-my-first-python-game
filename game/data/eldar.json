@@ -1,0 +1,190 @@
+{
+  "faction_name": "Eldar",
+  "faction_description": "Ancient and technologically advanced aliens with incredible speed and precision.",
+  "faction_color": [0, 150, 150],
+  "units": {
+    "guardian": {
+      "name": "Eldar Guardian",
+      "description": "Basic Eldar infantry equipped with shuriken catapults",
+      "type": "ranged",
+      "level": 1,
+      "stats": {
+        "hp": 40,
+        "attack": 12,
+        "defense": 5,
+        "move_range": 4,
+        "attack_range": 3
+      },
+      "abilities": ["Ancient Reflexes", "Shuriken Catapult"],
+      "image": "guardian.jpg"
+    },
+    "dire_avenger": {
+      "name": "Eldar Dire Avenger",
+      "description": "Elite Aspect Warriors specialized in ranged combat",
+      "type": "ranged",
+      "level": 2,
+      "stats": {
+        "hp": 45,
+        "attack": 14,
+        "defense": 7,
+        "move_range": 4,
+        "attack_range": 3
+      },
+      "abilities": ["Ancient Reflexes", "Bladestorm"],
+      "image": "dire_avenger.jpg"
+    },
+    "striking_scorpion": {
+      "name": "Eldar Striking Scorpion",
+      "description": "Stealthy melee specialists with lightning-fast attacks",
+      "type": "melee",
+      "level": 2,
+      "stats": {
+        "hp": 50,
+        "attack": 16,
+        "defense": 8,
+        "move_range": 5,
+        "attack_range": 1
+      },
+      "abilities": ["Ancient Reflexes", "Mandiblasters"],
+      "image": "striking_scorpion.jpg"
+    },
+    "warlock": {
+      "name": "Eldar Warlock",
+      "description": "Psychic warrior with devastating mental attacks",
+      "type": "elite",
+      "level": 2,
+      "stats": {
+        "hp": 45,
+        "attack": 15,
+        "defense": 6,
+        "move_range": 4,
+        "attack_range": 2
+      },
+      "abilities": ["Ancient Reflexes", "Psychic Powers", "Destructor"],
+      "image": "warlock.jpg"
+    },
+    "farseer": {
+      "name": "Eldar Farseer",
+      "description": "Powerful psyker who can foresee the future and manipulate fate",
+      "type": "elite",
+      "level": 3,
+      "stats": {
+        "hp": 55,
+        "attack": 18,
+        "defense": 8,
+        "move_range": 4,
+        "attack_range": 3
+      },
+      "abilities": ["Ancient Reflexes", "Psychic Powers", "Guide"],
+      "image": "farseer.jpg"
+    },
+    "howling_banshee": {
+      "name": "Eldar Howling Banshee",
+      "description": "Fast-moving melee specialists with piercing war cries",
+      "type": "melee",
+      "level": 2,
+      "stats": {
+        "hp": 45,
+        "attack": 15,
+        "defense": 6,
+        "move_range": 6,
+        "attack_range": 1
+      },
+      "abilities": ["Ancient Reflexes", "Banshee Mask"],
+      "image": "howling_banshee.jpg"
+    },
+    "fire_dragon": {
+      "name": "Eldar Fire Dragon",
+      "description": "Anti-armor specialists with fusion guns",
+      "type": "heavy",
+      "level": 2,
+      "stats": {
+        "hp": 50,
+        "attack": 20,
+        "defense": 7,
+        "move_range": 3,
+        "attack_range": 2
+      },
+      "abilities": ["Ancient Reflexes", "Melta Weapons"],
+      "image": "fire_dragon.jpg"
+    },
+    "wraithlord": {
+      "name": "Eldar Wraithlord",
+      "description": "Towering construct animated by the spirit of a fallen warrior",
+      "type": "heavy",
+      "level": 3,
+      "stats": {
+        "hp": 80,
+        "attack": 22,
+        "defense": 12,
+        "move_range": 3,
+        "attack_range": 2
+      },
+      "abilities": ["Ancient Reflexes", "Spirit Stone"],
+      "image": "wraithlord.jpg",
+      "size": [2, 2]
+    }
+  },
+  "abilities": {
+    "Ancient Reflexes": {
+      "name": "Ancient Reflexes",
+      "description": "Eldar move with supernatural speed, improving evasion.",
+      "effect": "evasion_boost",
+      "cooldown": 0
+    },
+    "Shuriken Catapult": {
+      "name": "Shuriken Catapult",
+      "description": "Fire a burst of high-velocity shuriken discs at the enemy.",
+      "effect": "rapid_fire",
+      "cooldown": 2
+    },
+    "Mandiblasters": {
+      "name": "Mandiblasters",
+      "description": "Short-range energy discharge that damages enemies in close combat.",
+      "effect": "melee_aoe",
+      "cooldown": 3
+    },
+    "Bladestorm": {
+      "name": "Bladestorm",
+      "description": "Unleash a rain of shuriken fire that ignores armor.",
+      "effect": "armor_piercing",
+      "cooldown": 3
+    },
+    "Psychic Powers": {
+      "name": "Psychic Powers",
+      "description": "Harness the energies of the warp to damage enemies.",
+      "effect": "psychic_attack",
+      "cooldown": 0
+    },
+    "Guide": {
+      "name": "Guide",
+      "description": "Use psychic powers to guide allies' attacks, improving their accuracy.",
+      "effect": "accuracy_boost",
+      "cooldown": 3
+    },
+    "Destructor": {
+      "name": "Destructor",
+      "description": "Channel destructive energies into a focused beam that melts through armor.",
+      "effect": "armor_melt",
+      "cooldown": 2
+    },
+    "Banshee Mask": {
+      "name": "Banshee Mask",
+      "description": "Emit a psychosonic scream that stuns enemies on charge.",
+      "effect": "stun_on_charge",
+      "cooldown": 3
+    },
+    "Melta Weapons": {
+      "name": "Melta Weapons",
+      "description": "High-powered fusion weapons that deal extra damage to high-defense targets.",
+      "effect": "armor_penetration",
+      "cooldown": 2
+    },
+    "Spirit Stone": {
+      "name": "Spirit Stone",
+      "description": "The soul of an ancient warrior provides resilience against damage.",
+      "effect": "damage_reduction",
+      "cooldown": 3
+    }
+  }
+} 

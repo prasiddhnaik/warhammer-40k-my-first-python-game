@@ -1,0 +1,80 @@
+{
+  "tactical": {
+    "name": "Space Marine Tactical",
+    "hp": 100,
+    "max_hp": 100,
+    "attack": 20,
+    "defense": 10,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["bolter_fire", "frag_rocket"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
+  "devastator": {
+    "name": "Space Marine Heavy",
+    "hp": 120,
+    "max_hp": 120,
+    "attack": 30,
+    "defense": 15,
+    "move_range": 2,
+    "attack_range": 3,
+    "abilities": ["heavy_bolter", "krak_grenade"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
+  "scout": {
+    "name": "Space Marine Scout",
+    "hp": 80,
+    "max_hp": 80,
+    "attack": 15,
+    "defense": 5,
+    "move_range": 4,
+    "attack_range": 3,
+    "abilities": ["sniper_shot", "camo"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
+  "terminator": {
+    "name": "Space Marine Terminator",
+    "hp": 180,
+    "max_hp": 180,
+    "attack": 35,
+    "defense": 25,
+    "move_range": 2,
+    "attack_range": 2,
+    "abilities": ["storm_bolter", "power_fist", "teleport_strike"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
+  "captain": {
+    "name": "Space Marine Captain",
+    "hp": 200,
+    "max_hp": 200,
+    "attack": 40,
+    "defense": 30,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["power_sword", "bolter_fire", "command_aura"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
+  "razorback": {
+    "name": "Space Marine Razorback",
+    "hp": 220,
+    "max_hp": 220,
+    "attack": 30,
+    "defense": 35,
+    "move_range": 4,
+    "attack_range": 5,
+    "abilities": ["heavy_bolter", "transport"],
+    "size": [2, 2],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  }
+} 

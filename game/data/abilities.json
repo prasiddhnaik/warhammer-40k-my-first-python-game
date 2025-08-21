@@ -1,0 +1,783 @@
+{
+  "abilities": {
+    "bolter_fire": {
+      "name": "Bolter Fire",
+      "description": "Fire a volley of bolter shots at the enemy.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.2,
+      "range": 0
+    },
+    "frag_rocket": {
+      "name": "Frag Rocket",
+      "description": "Fire a frag rocket that damages enemies in a small area.",
+      "effect_type": "aoe_damage",
+      "cooldown": 3,
+      "damage_modifier": 1.3,
+      "range": 1,
+      "area_radius": 1
+    },
+    "heavy_bolter": {
+      "name": "Heavy Bolter",
+      "description": "Fire sustained heavy bolter fire at enemy positions.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.5,
+      "range": 1
+    },
+    "krak_grenade": {
+      "name": "Krak Grenade",
+      "description": "Throw an armor-piercing grenade at an enemy.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.7,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "sniper_shot": {
+      "name": "Sniper Shot",
+      "description": "Take a precision shot at an enemy.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.4,
+      "range": 2,
+      "crit_chance": 0.3
+    },
+    "camo": {
+      "name": "Camouflage",
+      "description": "Become harder to hit for one turn.",
+      "effect_type": "defense_buff",
+      "cooldown": 3,
+      "buff_amount": 10,
+      "duration": 1
+    },
+    "storm_bolter": {
+      "name": "Storm Bolter",
+      "description": "Fire twin-linked bolters at an enemy.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.6,
+      "range": 0,
+      "attacks": 2
+    },
+    "power_fist": {
+      "name": "Power Fist",
+      "description": "Crush an enemy with a power fist.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 2.0,
+      "range": 0
+    },
+    "teleport_strike": {
+      "name": "Teleport Strike",
+      "description": "Teleport to a nearby position and gain a free attack.",
+      "effect_type": "movement",
+      "cooldown": 4,
+      "range": 3,
+      "free_action": true
+    },
+    "power_sword": {
+      "name": "Power Sword",
+      "description": "Strike an enemy with a power sword.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.4,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "command_aura": {
+      "name": "Command Aura",
+      "description": "Boost the attack of nearby allies.",
+      "effect_type": "attack_buff",
+      "cooldown": 3,
+      "buff_amount": 5,
+      "duration": 2,
+      "area_radius": 2
+    },
+    "transport": {
+      "name": "Transport",
+      "description": "Can transport other units.",
+      "effect_type": "special",
+      "cooldown": 0,
+      "capacity": 6
+    },
+    "choppa": {
+      "name": "Choppa",
+      "description": "Brutal melee attack with an Ork choppa.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.3,
+      "range": 0
+    },
+    "waaagh": {
+      "name": "Waaagh!",
+      "description": "Inspire nearby Orks to fight harder.",
+      "effect_type": "attack_buff",
+      "cooldown": 3,
+      "buff_amount": 8,
+      "duration": 2,
+      "area_radius": 2
+    },
+    "power_klaw": {
+      "name": "Power Klaw",
+      "description": "Crush enemies with a powerful mechanical claw.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.8,
+      "range": 0
+    },
+    "mob_rule": {
+      "name": "Mob Rule",
+      "description": "Gain defense bonus when near other Orks.",
+      "effect_type": "defense_buff",
+      "cooldown": 0,
+      "buff_amount": 5,
+      "duration": 1
+    },
+    "shoota": {
+      "name": "Shoota",
+      "description": "Fire a hail of inaccurate but deadly shots.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.1,
+      "range": 0,
+      "attacks": 3
+    },
+    "more_dakka": {
+      "name": "More Dakka",
+      "description": "Fire additional shots this turn.",
+      "effect_type": "special",
+      "cooldown": 2,
+      "attacks": 2,
+      "duration": 1
+    },
+    "deffgun": {
+      "name": "Deffgun",
+      "description": "Fire a heavy ork gun with devastating effect.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.6,
+      "range": 1
+    },
+    "attack_squig": {
+      "name": "Attack Squig",
+      "description": "Release a squig to attack an enemy.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.2,
+      "range": 2
+    },
+    "big_shoota": {
+      "name": "Big Shoota",
+      "description": "Fire a big shoota at enemy units.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.5,
+      "range": 1
+    },
+    "heavy_armor": {
+      "name": "Heavy Armor",
+      "description": "Thick armor plates reduce incoming damage.",
+      "effect_type": "damage_reduction",
+      "cooldown": 0,
+      "reduction": 0.2
+    },
+    "burst_cannon": {
+      "name": "Burst Cannon",
+      "description": "Fire a rapid-fire burst cannon.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.2,
+      "range": 0,
+      "attacks": 4
+    },
+    "pulse_rifle": {
+      "name": "Pulse Rifle",
+      "description": "Fire a high-powered pulse rifle shot.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.4,
+      "range": 1
+    },
+    "photon_grenade": {
+      "name": "Photon Grenade",
+      "description": "Throw a photon grenade that blinds enemies.",
+      "effect_type": "debuff",
+      "cooldown": 3,
+      "stat_affected": "accuracy",
+      "debuff_amount": -20,
+      "duration": 1,
+      "area_radius": 1
+    },
+    "jetpack_move": {
+      "name": "Jetpack Movement",
+      "description": "Use jetpack to move to a new position quickly.",
+      "effect_type": "movement",
+      "cooldown": 2,
+      "range": 4
+    },
+    "frag_grenade": {
+      "name": "Frag Grenade",
+      "description": "Throw a fragmentation grenade at enemies.",
+      "effect_type": "aoe_damage",
+      "cooldown": 2,
+      "damage_modifier": 1.1,
+      "range": 0,
+      "area_radius": 1
+    },
+    "autocannon": {
+      "name": "Autocannon",
+      "description": "Fire heavy rounds from an autocannon.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.7,
+      "range": 1
+    },
+    "autogun": {
+      "name": "Autogun",
+      "description": "Fire a volley from a basic autogun.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 0.9,
+      "range": 0,
+      "attacks": 3
+    },
+    "fanaticism": {
+      "name": "Fanaticism",
+      "description": "Continue fighting even when severely wounded.",
+      "effect_type": "special",
+      "cooldown": 3,
+      "effect": "prevent_death",
+      "duration": 1
+    },
+    "combi_bolter": {
+      "name": "Combi-Bolter",
+      "description": "Fire two linked bolters simultaneously.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.4,
+      "range": 0,
+      "attacks": 2
+    },
+    "power_axe": {
+      "name": "Power Axe",
+      "description": "Strike with a chaos-infused power axe.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.6,
+      "range": 0
+    },
+    "mark_of_khorne": {
+      "name": "Mark of Khorne",
+      "description": "Gain bonus attacks in melee combat.",
+      "effect_type": "special",
+      "cooldown": 0,
+      "attacks": 1
+    },
+    "warpfire": {
+      "name": "Warpfire",
+      "description": "Channel the fires of the warp to burn enemies.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.5,
+      "range": 0,
+      "area_radius": 1,
+      "damage_over_time": true
+    },
+    "doombolt": {
+      "name": "Doombolt",
+      "description": "Project a bolt of chaotic energy.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.8,
+      "range": 1
+    },
+    "temporal_manipulation": {
+      "name": "Temporal Manipulation",
+      "description": "Manipulate time to take an extra action.",
+      "effect_type": "special",
+      "cooldown": 4,
+      "effect": "extra_action"
+    },
+    "battle_cannon": {
+      "name": "Battle Cannon",
+      "description": "Fire a massive shell from a battle cannon.",
+      "effect_type": "aoe_damage",
+      "cooldown": 2,
+      "damage_modifier": 2.0,
+      "range": 1,
+      "area_radius": 2
+    },
+    "reaper_autocannon": {
+      "name": "Reaper Autocannon",
+      "description": "Fire a twin-linked autocannon with devastating effect.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.7,
+      "range": 1,
+      "attacks": 2
+    },
+    "daemon_engine": {
+      "name": "Daemon Engine",
+      "description": "Channel the power of bound daemons to ignore damage.",
+      "effect_type": "damage_reduction",
+      "cooldown": 3,
+      "reduction": 0.5,
+      "duration": 1
+    },
+    "hades_gatling_cannon": {
+      "name": "Hades Gatling Cannon",
+      "description": "Fire a devastating gatling cannon.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.5,
+      "range": 1,
+      "attacks": 6
+    },
+    "ichor_cannon": {
+      "name": "Ichor Cannon",
+      "description": "Fire corrupting ichor that eats through armor.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.8,
+      "range": 1,
+      "armor_penetration": true
+    },
+    "great_cleaver": {
+      "name": "Great Cleaver of Khorne",
+      "description": "Strike with a massive daemonic blade.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 2.5,
+      "range": 0
+    },
+    "blood_for_the_blood_god": {
+      "name": "Blood for the Blood God",
+      "description": "Gain strength from killing enemies.",
+      "effect_type": "attack_buff",
+      "cooldown": 0,
+      "buff_amount": 5,
+      "duration": 5
+    },
+    "chain_axe": {
+      "name": "Chain Axe",
+      "description": "Strike with a whirring chain axe.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.5,
+      "range": 0
+    },
+    "chainblade": {
+      "name": "Chainblade",
+      "description": "Attack with a chainblade.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.3,
+      "range": 0
+    },
+    "berserk_rage": {
+      "name": "Berserk Rage",
+      "description": "Enter a berserker rage, gaining additional attacks.",
+      "effect_type": "special",
+      "cooldown": 3,
+      "attacks": 2,
+      "duration": 2
+    },
+    "gauss_flayer": {
+      "name": "Gauss Flayer",
+      "description": "Fire a gauss weapon that strips matter layer by layer.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.3,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "living_metal": {
+      "name": "Living Metal",
+      "description": "Self-repair damaged systems.",
+      "effect_type": "heal",
+      "cooldown": 0,
+      "heal_amount": 5,
+      "trigger": "start_of_turn"
+    },
+    "reanimation_protocols": {
+      "name": "Reanimation Protocols",
+      "description": "Chance to reanimate after being defeated.",
+      "effect_type": "special",
+      "cooldown": 0,
+      "chance": 0.33,
+      "trigger": "on_defeat"
+    },
+    "gauss_blaster": {
+      "name": "Gauss Blaster",
+      "description": "Fire a more powerful gauss weapon.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.5,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "hyperphase_sword": {
+      "name": "Hyperphase Sword",
+      "description": "Strike with a phase-shifting blade that ignores armor.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.6,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "dispersion_shield": {
+      "name": "Dispersion Shield",
+      "description": "Reflect incoming attacks back at the attacker.",
+      "effect_type": "reflect",
+      "cooldown": 3,
+      "chance": 0.5,
+      "duration": 1
+    },
+    "gauss_cannon": {
+      "name": "Gauss Cannon",
+      "description": "Fire a heavy gauss weapon with devastating effect.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 1.8,
+      "range": 1,
+      "armor_penetration": true
+    },
+    "quantum_shielding": {
+      "name": "Quantum Shielding",
+      "description": "Shift into a different quantum state to avoid damage.",
+      "effect_type": "damage_reduction",
+      "cooldown": 3,
+      "reduction": 0.75,
+      "duration": 1
+    },
+    "preferred_enemy": {
+      "name": "Preferred Enemy",
+      "description": "Deal additional damage to a specific enemy type.",
+      "effect_type": "damage_buff",
+      "cooldown": 0,
+      "target_type": "living",
+      "buff_amount": 0.25
+    },
+    "feeder_mandibles": {
+      "name": "Feeder Mandibles",
+      "description": "Attack with metallic mandibles that feed on matter.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.2,
+      "range": 0,
+      "heal_on_damage": true
+    },
+    "swarm": {
+      "name": "Swarm",
+      "description": "Attack as a swarm, dealing damage to all adjacent enemies.",
+      "effect_type": "aoe_damage",
+      "cooldown": 2,
+      "damage_modifier": 0.8,
+      "range": 0,
+      "area_radius": 1
+    },
+    "self_repair": {
+      "name": "Self-Repair",
+      "description": "Rapidly repair damage taken.",
+      "effect_type": "heal",
+      "cooldown": 3,
+      "heal_amount": 20
+    },
+    "staff_of_light": {
+      "name": "Staff of Light",
+      "description": "Channel energy through an ancient staff weapon.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.7,
+      "range": 0,
+      "attacks": 2
+    },
+    "my_will_be_done": {
+      "name": "My Will Be Done",
+      "description": "Command nearby Necrons to fight with increased efficiency.",
+      "effect_type": "buff",
+      "cooldown": 3,
+      "stats_affected": ["attack", "movement"],
+      "buff_amount": 5,
+      "duration": 2,
+      "area_radius": 3
+    },
+    "phylactery": {
+      "name": "Phylactery",
+      "description": "Use an ancient device to rapidly repair damage.",
+      "effect_type": "heal",
+      "cooldown": 4,
+      "heal_amount": 40
+    },
+    "phase_shifter": {
+      "name": "Phase Shifter",
+      "description": "Shift partially out of phase to avoid attacks.",
+      "effect_type": "dodge",
+      "cooldown": 3,
+      "dodge_chance": 0.5,
+      "duration": 1
+    },
+    "particle_whip": {
+      "name": "Particle Whip",
+      "description": "Fire a devastating stream of particles.",
+      "effect_type": "damage",
+      "cooldown": 1,
+      "damage_modifier": 2.2,
+      "range": 1,
+      "armor_penetration": true
+    },
+    "portal_of_exile": {
+      "name": "Portal of Exile",
+      "description": "Banish an enemy to another dimension.",
+      "effect_type": "special",
+      "cooldown": 5,
+      "effect": "remove_unit",
+      "chance": 0.33
+    },
+    "eternity_gate": {
+      "name": "Eternity Gate",
+      "description": "Open a portal to teleport friendly units.",
+      "effect_type": "teleport",
+      "cooldown": 4,
+      "range": 8,
+      "area_radius": 2
+    },
+    "rending_claws": {
+      "name": "Rending Claws",
+      "description": "Attack with claws that can tear through armor.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.4,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "lightning_reflexes": {
+      "name": "Lightning Reflexes",
+      "description": "Move with supernatural speed, making you harder to hit.",
+      "effect_type": "dodge",
+      "cooldown": 3,
+      "dodge_chance": 0.4,
+      "duration": 2
+    },
+    "infiltrate": {
+      "name": "Infiltrate",
+      "description": "Infiltrate enemy lines and strike from hiding.",
+      "effect_type": "special",
+      "cooldown": 3,
+      "effect": "stealth",
+      "duration": 1
+    },
+    "fleshborer": {
+      "name": "Fleshborer",
+      "description": "Fire a living ammunition that burrows into targets.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.1,
+      "range": 0,
+      "damage_over_time": true
+    },
+    "instinctive_behavior": {
+      "name": "Instinctive Behavior",
+      "description": "Act on instinct, sometimes with unpredictable results.",
+      "effect_type": "special",
+      "cooldown": 2,
+      "effect": "random_boost",
+      "duration": 1
+    },
+    "hive_mind": {
+      "name": "Hive Mind",
+      "description": "Connect to the hive mind, improving nearby units.",
+      "effect_type": "buff",
+      "cooldown": 3,
+      "stats_affected": ["attack"],
+      "buff_amount": 3,
+      "duration": 2,
+      "area_radius": 2
+    },
+    "scything_talons": {
+      "name": "Scything Talons",
+      "description": "Attack with razor-sharp talons.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.3,
+      "range": 0,
+      "attacks": 2
+    },
+    "bounding_leap": {
+      "name": "Bounding Leap",
+      "description": "Leap into combat, gaining a free attack.",
+      "effect_type": "movement",
+      "cooldown": 2,
+      "range": 3,
+      "free_action": true
+    },
+    "boneswords": {
+      "name": "Boneswords",
+      "description": "Attack with living blades that slice through armor.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.6,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "deathspitter": {
+      "name": "Deathspitter",
+      "description": "Fire corrosive projectiles that eat through armor.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 1.4,
+      "range": 0,
+      "armor_penetration": true
+    },
+    "synapse_creature": {
+      "name": "Synapse Creature",
+      "description": "Project the Hive Mind's will, controlling nearby Tyranids.",
+      "effect_type": "buff",
+      "cooldown": 0,
+      "stats_affected": ["attack", "defense"],
+      "buff_amount": 4,
+      "duration": 5,
+      "area_radius": 3
+    },
+    "crushing_claws": {
+      "name": "Crushing Claws",
+      "description": "Crush enemies with massive claws.",
+      "effect_type": "damage",
+      "cooldown": 0,
+      "damage_modifier": 2.0,
+      "range": 0
+    },
+    "living_battering_ram": {
+      "name": "Living Battering Ram",
+      "description": "Charge through enemies, dealing damage to all in your path.",
+      "effect_type": "line_damage",
+      "cooldown": 3,
+      "damage_modifier": 1.5,
+      "range": 3
+    },
+    "bio_plasma": {
+      "name": "Bio-Plasma",
+      "description": "Spit corrosive bio-plasma at enemies.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.6,
+      "range": 0,
+      "area_radius": 1
+    },
+    "warp_blast": {
+      "name": "Warp Blast",
+      "description": "Channel the powers of the warp to blast enemies.",
+      "effect_type": "damage",
+      "cooldown": 2,
+      "damage_modifier": 1.9,
+      "range": 1,
+      "area_radius": 1
+    },
+    "shadow_in_the_warp": {
+      "name": "Shadow in the Warp",
+      "description": "Disrupt enemy psychic powers.",
+      "effect_type": "debuff",
+      "cooldown": 3,
+      "stats_affected": ["psychic_power"],
+      "debuff_amount": -50,
+      "duration": 2,
+      "area_radius": 4
+    },
+    "cult_ambush": {
+      "name": "Cult Ambush",
+      "description": "Set up an ambush, gaining advantage on the first attack.",
+      "effect_type": "damage_buff",
+      "cooldown": 3,
+      "buff_amount": 0.5,
+      "duration": 1
+    },
+    "unquestioning_loyalty": {
+      "name": "Unquestioning Loyalty",
+      "description": "Nearby cultists will take hits meant for you.",
+      "effect_type": "special",
+      "cooldown": 0,
+      "effect": "redirect_damage",
+      "trigger": "on_hit"
+    },
+    "Ancient_Reflexes": {
+      "name": "Ancient Reflexes",
+      "description": "Eldar move with supernatural speed, improving evasion.",
+      "effect_type": "evasion_boost",
+      "cooldown": 0,
+      "evasion": 0.2
+    },
+    "Shuriken_Catapult": {
+      "name": "Shuriken Catapult",
+      "description": "Fire a burst of high-velocity shuriken discs at the enemy.",
+      "effect_type": "rapid_fire",
+      "cooldown": 2,
+      "damage_modifier": 1.3,
+      "attacks": 3
+    },
+    "Mandiblasters": {
+      "name": "Mandiblasters",
+      "description": "Short-range energy discharge that damages enemies in close combat.",
+      "effect_type": "melee_aoe",
+      "cooldown": 3,
+      "damage_modifier": 1.2,
+      "area_radius": 1
+    },
+    "Bladestorm": {
+      "name": "Bladestorm",
+      "description": "Unleash a rain of shuriken fire that ignores armor.",
+      "effect_type": "armor_piercing",
+      "cooldown": 3,
+      "damage_modifier": 1.5,
+      "armor_penetration": true
+    },
+    "Psychic_Powers": {
+      "name": "Psychic Powers",
+      "description": "Harness the energies of the warp to damage enemies.",
+      "effect_type": "psychic_attack",
+      "cooldown": 0,
+      "damage_modifier": 1.6
+    },
+    "Guide": {
+      "name": "Guide",
+      "description": "Use psychic powers to guide allies' attacks, improving their accuracy.",
+      "effect_type": "accuracy_boost",
+      "cooldown": 3,
+      "buff_amount": 30,
+      "duration": 2,
+      "area_radius": 3
+    },
+    "Destructor": {
+      "name": "Destructor",
+      "description": "Channel destructive energies into a focused beam that melts through armor.",
+      "effect_type": "armor_melt",
+      "cooldown": 2,
+      "damage_modifier": 1.7,
+      "armor_penetration": true
+    },
+    "Banshee_Mask": {
+      "name": "Banshee Mask",
+      "description": "Emit a psychosonic scream that stuns enemies on charge.",
+      "effect_type": "stun_on_charge",
+      "cooldown": 3,
+      "stun_duration": 1,
+      "trigger": "on_charge"
+    },
+    "Melta_Weapons": {
+      "name": "Melta Weapons",
+      "description": "High-powered fusion weapons that deal extra damage to high-defense targets.",
+      "effect_type": "armor_penetration",
+      "cooldown": 2,
+      "damage_modifier": 1.8,
+      "defense_damage_bonus": true
+    },
+    "Spirit_Stone": {
+      "name": "Spirit Stone",
+      "description": "The soul of an ancient warrior provides resilience against damage.",
+      "effect_type": "damage_reduction",
+      "cooldown": 3,
+      "reduction": 0.4,
+      "duration": 2
+    }
+  }
+} 

@@ -1,0 +1,284 @@
+"""
+Audio System Module
+Handles sound effects, music, and audio management
+"""
+import pygame
+import os
+import random
+import numpy as np
+from typing import Dict, List, Optional
+
+class AudioSystem:
+    """Manages all audio for the game including music and sound effects"""
+    
+    def __init__(self):
+        # Initialize pygame mixer if not already done
+        if not pygame.mixer.get_init():
+            pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
+        
+        self.master_volume = 0.7
+        self.music_volume = 0.5
+        self.sfx_volume = 0.8
+        
+        # Audio caches
+        self.sound_cache: Dict[str, pygame.mixer.Sound] = {}
+        self.music_tracks: Dict[str, str] = {}
+        
+        # Current state
+        self.current_music = None
+        self.music_playing = False
+        
+        # Sound effect categories
+        self.sfx_categories = {
+            "combat": ["bolter_fire", "explosion", "sword_clash", "plasma_shot"],
+            "ui": ["button_click", "button_hover", "menu_transition"],
+            "ambient": ["battlefield_ambience", "wind", "machinery"],
+            "voice": ["space_marine_battle_cry", "ork_waaagh", "tau_for_greater_good"]
+        }
+        
+        # Initialize audio paths
+        self.audio_dir = os.path.join("game", "assets", "sounds")
+        self._create_audio_directories()
+        self._generate_placeholder_sounds()
+    
+    def _create_audio_directories(self):
+        """Create audio directory structure if it doesn't exist"""
+        directories = [
+            self.audio_dir,
+            os.path.join(self.audio_dir, "music"),
+            os.path.join(self.audio_dir, "sfx", "combat"),
+            os.path.join(self.audio_dir, "sfx", "ui"),
+            os.path.join(self.audio_dir, "sfx", "ambient"),
+            os.path.join(self.audio_dir, "sfx", "voice")
+        ]
+        
+        for dir_path in directories:
+            os.makedirs(dir_path, exist_ok=True)
+    
+    def _generate_placeholder_sounds(self):
+        """Generate basic placeholder sounds using pygame"""
+        # Create basic sound effects programmatically
+        self._create_procedural_sound("button_click", frequency=800, duration=0.1)
+        self._create_procedural_sound("button_hover", frequency=600, duration=0.05)
+        self._create_procedural_sound("bolter_fire", frequency=400, duration=0.2, noise=True)
+        self._create_procedural_sound("explosion", frequency=200, duration=0.5, noise=True)
+        self._create_procedural_sound("sword_clash", frequency=1200, duration=0.3, metallic=True)
+    
+    def _create_procedural_sound(self, name: str, frequency: int, duration: float, 
+                               noise: bool = False, metallic: bool = False):
+        """Create a basic procedural sound effect"""
+        sample_rate = 22050
+        frames = int(duration * sample_rate)
+        
+        # Generate waveform
+        if noise:
+            # White noise for explosions/guns
+            samples = [random.randint(-32767, 32767) for _ in range(frames)]
+        elif metallic:
+            # Harmonic series for metallic sounds
+            samples = []
+            for i in range(frames):
+                t = i / sample_rate
+                sample = 0
+                for harmonic in [1, 2, 3, 5]:
+                    sample += 8000 * (1/harmonic) * (1 if int(frequency * harmonic * t * 2) % 2 else -1)
+                samples.append(int(sample * (1 - t/duration)))  # Fade out
+        else:
+            # Simple tone
+            samples = []
+            for i in range(frames):
+                t = i / sample_rate
+                amplitude = 16000 * (1 - t/duration)  # Fade out
+                sample = amplitude * (1 if int(frequency * t * 2) % 2 else -1)
+                samples.append(int(sample))
+        
+        # Convert to NumPy int16 array and ensure proper channels for mixer
+        try:
+            arr = np.asarray(samples, dtype=np.int16)
+            # Clip just in case
+            arr = np.clip(arr, -32768, 32767).astype(np.int16)
+            mixer_info = pygame.mixer.get_init()
+            channels = 2
+            if mixer_info and len(mixer_info) >= 3:
+                channels = mixer_info[2]
+            if channels == 2:
+                stereo = np.column_stack((arr, arr))
+                sound = pygame.sndarray.make_sound(stereo)
+            else:
+                sound = pygame.sndarray.make_sound(arr)
+            self.sound_cache[name] = sound
+        except Exception as e:
+            # Fail gracefully if procedural generation fails
+            print(f"Audio generation failed for '{name}': {e}")
+    
+    def play_sound(self, sound_name: str, volume: Optional[float] = None) -> bool:
+        """Play a sound effect"""
+        try:
+            if sound_name in self.sound_cache:
+                sound = self.sound_cache[sound_name]
+                if volume is None:
+                    volume = self.sfx_volume
+                sound.set_volume(volume * self.master_volume)
+                sound.play()
+                return True
+            else:
+                # Try to load from file
+                return self._load_and_play_sound(sound_name, volume)
+        except Exception as e:
+            print(f"Error playing sound '{sound_name}': {e}")
+            return False
+    
+    def _load_and_play_sound(self, sound_name: str, volume: Optional[float] = None) -> bool:
+        """Load a sound from file and play it"""
+        # Look for sound file in various formats
+        for category in self.sfx_categories.values():
+            if sound_name in category:
+                category_name = [k for k, v in self.sfx_categories.items() if sound_name in v][0]
+                break
+        else:
+            category_name = "ui"  # Default category
+        
+        sound_path = os.path.join(self.audio_dir, "sfx", category_name, f"{sound_name}.wav")
+        
+        # Try alternative formats if wav doesn't exist
+        if not os.path.exists(sound_path):
+            for ext in [".ogg", ".mp3"]:
+                alt_path = os.path.join(self.audio_dir, "sfx", category_name, f"{sound_name}{ext}")
+                if os.path.exists(alt_path):
+                    sound_path = alt_path
+                    break
+        
+        try:
+            if os.path.exists(sound_path):
+                sound = pygame.mixer.Sound(sound_path)
+                self.sound_cache[sound_name] = sound
+                
+                if volume is None:
+                    volume = self.sfx_volume
+                sound.set_volume(volume * self.master_volume)
+                sound.play()
+                return True
+        except Exception as e:
+            print(f"Could not load sound file '{sound_path}': {e}")
+        
+        return False
+    
+    def play_music(self, track_name: str, loop: bool = True, fade_in: float = 0.0) -> bool:
+        """Play background music"""
+        music_path = os.path.join(self.audio_dir, "music", f"{track_name}.ogg")
+        
+        # Try alternative formats
+        if not os.path.exists(music_path):
+            for ext in [".mp3", ".wav"]:
+                alt_path = os.path.join(self.audio_dir, "music", f"{track_name}{ext}")
+                if os.path.exists(alt_path):
+                    music_path = alt_path
+                    break
+        
+        try:
+            if os.path.exists(music_path):
+                pygame.mixer.music.load(music_path)
+                pygame.mixer.music.set_volume(self.music_volume * self.master_volume)
+                
+                loops = -1 if loop else 0
+                if fade_in > 0:
+                    pygame.mixer.music.play(loops, fade_ms=int(fade_in * 1000))
+                else:
+                    pygame.mixer.music.play(loops)
+                
+                self.current_music = track_name
+                self.music_playing = True
+                return True
+            else:
+                print(f"Music file not found: {music_path}")
+                return False
+        except Exception as e:
+            print(f"Error playing music '{track_name}': {e}")
+            return False
+    
+    def stop_music(self, fade_out: float = 0.0):
+        """Stop currently playing music"""
+        if fade_out > 0:
+            pygame.mixer.music.fadeout(int(fade_out * 1000))
+        else:
+            pygame.mixer.music.stop()
+        
+        self.music_playing = False
+        self.current_music = None
+    
+    def set_master_volume(self, volume: float):
+        """Set master volume (0.0 to 1.0)"""
+        self.master_volume = max(0.0, min(1.0, volume))
+        if self.music_playing:
+            pygame.mixer.music.set_volume(self.music_volume * self.master_volume)
+    
+    def set_music_volume(self, volume: float):
+        """Set music volume (0.0 to 1.0)"""
+        self.music_volume = max(0.0, min(1.0, volume))
+        if self.music_playing:
+            pygame.mixer.music.set_volume(self.music_volume * self.master_volume)
+    
+    def set_sfx_volume(self, volume: float):
+        """Set sound effects volume (0.0 to 1.0)"""
+        self.sfx_volume = max(0.0, min(1.0, volume))
+    
+    def play_combat_sequence(self, attacker_faction: str, target_faction: str, 
+                           damage_result: Dict):
+        """Play a sequence of sounds for combat"""
+        # Attacker sound
+        if attacker_faction == "space_marines":
+            self.play_sound("bolter_fire")
+        elif attacker_faction == "orks":
+            self.play_sound("waaagh_battle_cry")
+        elif attacker_faction == "tau":
+            self.play_sound("pulse_rifle")
+        else:
+            self.play_sound("generic_attack")
+        
+        # Impact sound with delay
+        pygame.time.wait(200)  # Small delay for impact
+        
+        if damage_result.get("is_critical", False):
+            self.play_sound("critical_hit")
+        else:
+            self.play_sound("impact")
+        
+        # Death sound if unit defeated
+        if damage_result.get("target", {}).get("hp", 1) <= 0:
+            pygame.time.wait(300)
+            self.play_sound("unit_death")
+    
+    def play_ui_sound(self, action: str):
+        """Play UI-related sounds"""
+        ui_sounds = {
+            "button_click": "button_click",
+            "button_hover": "button_hover", 
+            "menu_open": "menu_transition",
+            "turn_start": "turn_bell",
+            "victory": "victory_fanfare",
+            "defeat": "defeat_sound"
+        }
+        
+        if action in ui_sounds:
+            self.play_sound(ui_sounds[action])
+    
+    def get_recommended_battle_music(self, player_faction: str, enemy_faction: str) -> str:
+        """Get recommended battle music based on factions"""
+        faction_themes = {
+            "space_marines": "imperial_march",
+            "chaos_marines": "chaos_theme", 
+            "orks": "waaagh_theme",
+            "tau": "greater_good_theme",
+            "eldar": "ancient_melodies",
+            "necrons": "tomb_awakening"
+        }
+        
+        # Prefer player faction theme, fall back to generic
+        return faction_themes.get(player_faction, "generic_battle_theme")
+    
+    def cleanup(self):
+        """Clean up audio resources"""
+        pygame.mixer.music.stop()
+        pygame.mixer.stop()
+        self.sound_cache.clear()
+        self.music_playing = False

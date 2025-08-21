@@ -1,0 +1,93 @@
+{
+  "cultist": {
+    "name": "Chaos Cultist",
+    "hp": 60,
+    "max_hp": 60,
+    "attack": 12,
+    "defense": 5,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["fanaticism", "expendable"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  },
+  "chaos_marine": {
+    "name": "Chaos Space Marine",
+    "hp": 110,
+    "max_hp": 110,
+    "attack": 22,
+    "defense": 12,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["chaos_bolt", "mark_of_chaos"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  },
+  "berserker": {
+    "name": "Khorne Berserker",
+    "hp": 100,
+    "max_hp": 100,
+    "attack": 28,
+    "defense": 8,
+    "move_range": 4,
+    "attack_range": 1,
+    "abilities": ["berserker_rage", "blood_for_blood"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  },
+  "havoc": {
+    "name": "Chaos Havoc",
+    "hp": 125,
+    "max_hp": 125,
+    "attack": 32,
+    "defense": 14,
+    "move_range": 2,
+    "attack_range": 4,
+    "abilities": ["heavy_bolter", "suppressive_fire"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  },
+  "chaos_lord": {
+    "name": "Chaos Lord",
+    "hp": 220,
+    "max_hp": 220,
+    "attack": 38,
+    "defense": 28,
+    "move_range": 3,
+    "attack_range": 2,
+    "abilities": ["dark_blessing", "chaos_bolt", "intimidate"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  },
+  "defiler": {
+    "name": "Defiler",
+    "hp": 280,
+    "max_hp": 280,
+    "attack": 35,
+    "defense": 32,
+    "move_range": 3,
+    "attack_range": 5,
+    "abilities": ["daemon_engine", "battle_cannon", "siege_mode"],
+    "size": [2, 2],
+    "attack_damage_type": "explosive",
+    "faction": "chaos_marines"
+  },
+  "rhino": {
+    "name": "Chaos Rhino",
+    "hp": 180,
+    "max_hp": 180,
+    "attack": 20,
+    "defense": 25,
+    "move_range": 5,
+    "attack_range": 3,
+    "abilities": ["transport", "smoke_screen"],
+    "size": [2, 1],
+    "attack_damage_type": "normal",
+    "faction": "chaos_marines"
+  }
+}

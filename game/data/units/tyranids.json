@@ -1,0 +1,121 @@
+{
+  "genestealer": {
+    "name": "Genestealer",
+    "hp": 80,
+    "max_hp": 80,
+    "attack": 35,
+    "defense": 10,
+    "move_range": 5,
+    "attack_range": 1,
+    "abilities": [
+      "rending_claws",
+      "lightning_reflexes",
+      "infiltrate"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  },
+  "termagant": {
+    "name": "Termagant",
+    "hp": 50,
+    "max_hp": 50,
+    "attack": 15,
+    "defense": 8,
+    "move_range": 4,
+    "attack_range": 2,
+    "abilities": [
+      "fleshborer",
+      "instinctive_behavior",
+      "hive_mind"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  },
+  "hormagaunt": {
+    "name": "Hormagaunt",
+    "hp": 55,
+    "max_hp": 55,
+    "attack": 20,
+    "defense": 8,
+    "move_range": 6,
+    "attack_range": 1,
+    "abilities": [
+      "scything_talons",
+      "bounding_leap",
+      "hive_mind"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  },
+  "warrior": {
+    "name": "Tyranid Warrior",
+    "hp": 120,
+    "max_hp": 120,
+    "attack": 30,
+    "defense": 20,
+    "move_range": 4,
+    "attack_range": 2,
+    "abilities": [
+      "boneswords",
+      "deathspitter",
+      "synapse_creature"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  },
+  "carnifex": {
+    "name": "Carnifex",
+    "hp": 250,
+    "max_hp": 250,
+    "attack": 45,
+    "defense": 30,
+    "move_range": 3,
+    "attack_range": 1,
+    "abilities": [
+      "crushing_claws",
+      "living_battering_ram",
+      "bio_plasma"
+    ],
+    "size": [2, 2],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  },
+  "zoanthrope": {
+    "name": "Zoanthrope",
+    "hp": 110,
+    "max_hp": 110,
+    "attack": 40,
+    "defense": 15,
+    "move_range": 3,
+    "attack_range": 4,
+    "abilities": [
+      "warp_blast",
+      "shadow_in_the_warp",
+      "synapse_creature"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "psychic",
+    "faction": "tyranids"
+  },
+  "hybrid_acolyte": {
+    "name": "Genestealer Hybrid Acolyte",
+    "hp": 70,
+    "max_hp": 70,
+    "attack": 25,
+    "defense": 12,
+    "move_range": 4,
+    "attack_range": 1,
+    "abilities": [
+      "rending_claws",
+      "cult_ambush",
+      "unquestioning_loyalty"
+    ],
+    "size": [1, 1],
+    "attack_damage_type": "bio",
+    "faction": "tyranids"
+  }
+} 

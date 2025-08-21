@@ -1,0 +1,38 @@
+{
+  "devilfish": {
+    "name": "Tau Devilfish",
+    "hp": 150,
+    "max_hp": 150,
+    "attack": 10,
+    "defense": 20,
+    "move_range": 4,
+    "attack_range": 2,
+    "abilities": ["burst_cannon", "transport"],
+    "size": [2, 2],
+    "faction": "tau"
+  },
+  "tau_fire_warrior": {
+    "name": "Tau Fire Warrior",
+    "hp": 90,
+    "max_hp": 90,
+    "attack": 18,
+    "defense": 8,
+    "move_range": 3,
+    "attack_range": 3,
+    "abilities": ["pulse_rifle", "photon_grenade"],
+    "size": [1, 1],
+    "faction": "tau"
+  },
+  "battle_suit": {
+    "name": "Tau Crisis Suit",
+    "hp": 130,
+    "max_hp": 130,
+    "attack": 25,
+    "defense": 15,
+    "move_range": 5, 
+    "attack_range": 4,
+    "abilities": ["burst_cannon", "jetpack_move"],
+    "size": [2, 2],
+    "faction": "tau"
+  }
+} 
