@@ -10,6 +10,9 @@ from game.ui.scene import Scene
 from game.core.game_state import GameState
 from game.core.unit_sprite import UnitSprite
 from game.core.sprite import Sprite
+from game.core.cache_manager import cache_manager
+from game.core.object_pool import object_pool
+from game.core.spatial_partitioning import spatial_grid, collision_detector
 
 # Grid cell size for the battle arena
 CELL_SIZE = 64
@@ -18,15 +21,38 @@ class BattleScene(Scene):
     """
     Battle scene handling turn-based combat
     """
+    __slots__ = (
+        'buttons', 'hover_button', 'grid_size', 'grid', 'turn', 'selected_unit',
+        'selected_cell', 'move_range', 'attack_range', 'current_phase', 'battle_message',
+        'acted_units', 'bg_color', 'player_units', 'enemy_units', 'is_fullscreen',
+        'last_action', 'unit_sprites', 'ai_system', 'move_range_cache', 'attack_range_cache',
+        '_spatial_grid_update_counter'
+    )
     def __init__(self, game_manager):
         """Initialize the battle scene"""
         super().__init__(game_manager)
+
+    def _get_grid_index(self, x: int, y: int) -> int:
+        """Convert 2D grid coordinates to 1D index for optimized access"""
+        return y * self.grid_size[0] + x
+
+    def _get_grid_value(self, x: int, y: int):
+        """Get value from grid using optimized 1D access"""
+        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
+            return self.grid[self._get_grid_index(x, y)]
+        return None
+
+    def _set_grid_value(self, x: int, y: int, value):
+        """Set value in grid using optimized 1D access"""
+        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
+            self.grid[self._get_grid_index(x, y)] = value
         self.buttons = []
         self.hover_button = None
         
         # Battle state
         self.grid_size = (12, 8)  # Width, Height - Increased from (10, 6)
-        self.grid = [[None for _ in range(self.grid_size[1])] for _ in range(self.grid_size[0])]
+        # Optimized grid creation using multiplication (more efficient than nested comprehensions)
+        self.grid = [None] * (self.grid_size[0] * self.grid_size[1])
         self.turn = "player"  # "player" or "enemy"
         self.selected_unit = None
         self.selected_cell = None
@@ -73,7 +99,8 @@ class BattleScene(Scene):
         self.player_units = []
         self.enemy_units = []
         self.unit_sprites = {}
-        self.grid = [[None for _ in range(self.grid_size[1])] for _ in range(self.grid_size[0])]
+        # Optimized grid creation using multiplication (more efficient than nested comprehensions)
+        self.grid = [None] * (self.grid_size[0] * self.grid_size[1])
         self.acted_units = set()
         self.unit_loader = self.game_manager.unit_loader # Get loader instance
 
@@ -156,7 +183,7 @@ class BattleScene(Scene):
                         print(f"Warning: Unit '{unit['name']}' placement out of bounds at ({check_x}, {check_y}).")
                         break
                     # Check if cell is already occupied
-                    if self.grid[check_x][check_y] is not None:
+                    if self._get_grid_value(check_x, check_y) is not None:
                         can_place = False
                         print(f"Warning: Unit '{unit['name']}' overlaps with existing unit at ({check_x}, {check_y}).")
                         break
@@ -167,7 +194,7 @@ class BattleScene(Scene):
                 for dx in range(unit_size[0]):
                     for dy in range(unit_size[1]):
                         place_x, place_y = start_x + dx, start_y + dy
-                        self.grid[place_x][place_y] = unit # Place reference in all cells
+                        self._set_grid_value(place_x, place_y, unit) # Place reference in all cells
                         if is_battle_suit:
                             print(f"  Placed Battle Suit reference in cell ({place_x}, {place_y})")
                 
@@ -209,7 +236,7 @@ class BattleScene(Scene):
         print("\n----- CHECKING GRID CELLS -----")
         for x in range(self.grid_size[0]):
             for y in range(self.grid_size[1]):
-                unit = self.grid[x][y]
+                unit = self._get_grid_value(x, y)
                 if unit:
                     print(f"Grid cell ({x}, {y}) contains: {unit.get('name', 'Unknown')} ({unit.get('unit_type', 'Unknown')})")
         
@@ -218,7 +245,7 @@ class BattleScene(Scene):
         battle_suit_found = False
         for x in range(self.grid_size[0]):
             for y in range(self.grid_size[1]):
-                unit = self.grid[x][y]
+                unit = self._get_grid_value(x, y)
                 if unit and unit.get("unit_type") == "battle_suit":
                     battle_suit_found = True
                     print(f"Found Battle Suit at grid cell ({x}, {y})")
@@ -261,7 +288,8 @@ class BattleScene(Scene):
         self.player_units = []
         self.enemy_units = []
         self.unit_sprites = {}
-        self.grid = [[None for _ in range(self.grid_size[1])] for _ in range(self.grid_size[0])]
+        # Optimized grid creation using multiplication (more efficient than nested comprehensions)
+        self.grid = [None] * (self.grid_size[0] * self.grid_size[1])
         self.acted_units = set()
         self.unit_loader = self.game_manager.unit_loader
 
@@ -373,7 +401,7 @@ class BattleScene(Scene):
                     for dx in range(unit_size[0]):
                         for dy in range(unit_size[1]):
                             place_x, place_y = rand_x + dx, rand_y + dy
-                            self.grid[place_x][place_y] = unit
+                            self._set_grid_value(place_x, place_y, unit)
                             occupied_cells.add((place_x, place_y))
                     placed = True
                     print(f"  Placed {unit['name']} at ({rand_x}, {rand_y})")
@@ -410,7 +438,7 @@ class BattleScene(Scene):
                     for dx in range(unit_size[0]):
                         for dy in range(unit_size[1]):
                             place_x, place_y = rand_x + dx, rand_y + dy
-                            self.grid[place_x][place_y] = unit
+                            self._set_grid_value(place_x, place_y, unit)
                             occupied_cells.add((place_x, place_y))
                     placed = True
                     print(f"  Placed {unit['name']} at ({rand_x}, {rand_y}) with size {unit_size}")
@@ -487,6 +515,16 @@ class BattleScene(Scene):
                 
     def update(self):
         """Update the battle scene"""
+        # Update spatial grid periodically (every few frames)
+        if hasattr(self, '_spatial_grid_update_counter'):
+            self._spatial_grid_update_counter += 1
+            if self._spatial_grid_update_counter >= 10:  # Update every 10 frames
+                self._update_spatial_grid()
+                self._spatial_grid_update_counter = 0
+        else:
+            self._spatial_grid_update_counter = 0
+            self._update_spatial_grid()
+
         # If it's the enemy's turn, handle AI
         if self.turn == "enemy" and self.current_phase == "enemy":
             # Simple enemy AI
@@ -515,8 +553,9 @@ class BattleScene(Scene):
             grid_offset_x = (screen_width - grid_width) // 2
         
         # Draw grid background
-        grid_rect = pygame.Rect(grid_offset_x, grid_offset_y, grid_width, grid_height)
+        grid_rect = object_pool.get_rect(grid_offset_x, grid_offset_y, grid_width, grid_height)
         pygame.draw.rect(screen, (60, 40, 40), grid_rect)
+        object_pool.return_rect(grid_rect)
         
         # Track multi-tile units to draw separately
         multi_tile_units = []
@@ -532,7 +571,7 @@ class BattleScene(Scene):
         # First, identify and collect multi-tile units
         for y in range(self.grid_size[1]):
             for x in range(self.grid_size[0]):
-                unit = self.grid[x][y]
+                unit = self._get_grid_value(x, y)
                 
                 if unit:
                     unit_id = unit["id"]
@@ -554,40 +593,43 @@ class BattleScene(Scene):
         # Draw move range
         for pos in self.move_range:
             x, y = pos
-            cell_rect = pygame.Rect(
+            cell_rect = object_pool.get_rect(
                 grid_offset_x + x * adjusted_cell_size,
                 grid_offset_y + y * adjusted_cell_size,
                 adjusted_cell_size,
                 adjusted_cell_size
             )
             pygame.draw.rect(screen, (100, 150, 250, 128), cell_rect)  # Blue with transparency
+            object_pool.return_rect(cell_rect)
         
         # Draw attack range
         for pos in self.attack_range:
             x, y = pos
-            cell_rect = pygame.Rect(
+            cell_rect = object_pool.get_rect(
                 grid_offset_x + x * adjusted_cell_size,
                 grid_offset_y + y * adjusted_cell_size,
                 adjusted_cell_size,
                 adjusted_cell_size
             )
             pygame.draw.rect(screen, (250, 100, 100, 128), cell_rect)  # Red with transparency
+            object_pool.return_rect(cell_rect)
         
         # Draw selected cell
         if self.selected_cell:
             x, y = self.selected_cell
-            cell_rect = pygame.Rect(
+            cell_rect = object_pool.get_rect(
                 grid_offset_x + x * adjusted_cell_size,
                 grid_offset_y + y * adjusted_cell_size,
                 adjusted_cell_size,
                 adjusted_cell_size
             )
             pygame.draw.rect(screen, (220, 220, 120), cell_rect, 3)  # Yellow outline
+            object_pool.return_rect(cell_rect)
         
         # Draw regular (1x1) units
         for y in range(self.grid_size[1]):
             for x in range(self.grid_size[0]):
-                unit = self.grid[x][y]
+                unit = self._get_grid_value(x, y)
                 
                 if unit and unit["id"] not in drawn_unit_ids:
                     unit_id = unit["id"]
@@ -706,13 +748,14 @@ class BattleScene(Scene):
             bar_height = 6
             
             # HP bar background - Position below the sprite rect
-            bar_rect = pygame.Rect(
+            bar_rect = object_pool.get_rect(
                 sprite.rect.left + (sprite.rect.width - bar_width) // 2, # Centered below sprite
-                sprite.rect.bottom + 3, 
+                sprite.rect.bottom + 3,
                 bar_width,
                 bar_height
             )
             pygame.draw.rect(screen, (40, 40, 40), bar_rect)
+            object_pool.return_rect(bar_rect)
             
             # HP bar fill
             if hp_percent > 0:
@@ -727,9 +770,10 @@ class BattleScene(Scene):
                 fill_width = int(bar_width * hp_percent)
                 fill_width = max(1, fill_width)
         
-                fill_rect = pygame.Rect(bar_rect.left, bar_rect.top, fill_width, bar_height)
+                fill_rect = object_pool.get_rect(bar_rect.left, bar_rect.top, fill_width, bar_height)
                 pygame.draw.rect(screen, hp_color, fill_rect)
                 pygame.draw.rect(screen, (20, 20, 20), fill_rect, 1)
+                object_pool.return_rect(fill_rect)
         
         # Draw battle UI
         self._render_battle_ui(screen, grid_offset_x, grid_offset_y, grid_width, grid_height)
@@ -758,7 +802,7 @@ class BattleScene(Scene):
         
         for x in range(self.grid_size[0]):
             for y in range(self.grid_size[1]):
-                unit = self.grid[x][y]
+                unit = self._get_grid_value(x, y)
                 if unit and (unit.get("unit_type") == "battle_suit" or unit.get("name") == "Tau Crisis Suit"):
                     # Check if this is the origin cell (top-left)
                     start_x, start_y = unit["position"]
@@ -1113,7 +1157,7 @@ class BattleScene(Scene):
         print(f"Current phase: {self.current_phase}")
         
         # Check what's at the clicked position
-        target = self.grid[grid_x][grid_y]
+        target = self._get_grid_value(grid_x, grid_y)
         print(f"Target at {grid_pos}: {target['name'] if target else 'None'}")
         
         # SELECTING PHASE - directly select a unit
@@ -1139,7 +1183,7 @@ class BattleScene(Scene):
                 if grid_pos in self.move_range:
                     # Valid move destination
                     old_x, old_y = self.selected_unit["position"]
-                    self.grid[old_x][old_y] = None
+                    self._set_grid_value(old_x, old_y, None)
                     
                     # Support for multi-tile units - clear all old positions
                     unit_size = self.selected_unit.get("size", (1, 1))
@@ -1149,12 +1193,12 @@ class BattleScene(Scene):
                             for dy in range(unit_size[1]):
                                 clear_x, clear_y = old_x + dx, old_y + dy
                                 if 0 <= clear_x < self.grid_size[0] and 0 <= clear_y < self.grid_size[1]:
-                                    if self.grid[clear_x][clear_y] == self.selected_unit:
-                                        self.grid[clear_x][clear_y] = None
+                                    if self._get_grid_value(clear_x, clear_y) == self.selected_unit:
+                                        self._set_grid_value(clear_x, clear_y, None)
                     
                     # Set new position and update grid
                     self.selected_unit["position"] = grid_pos
-                    self.grid[grid_x][grid_y] = self.selected_unit
+                    self._set_grid_value(grid_x, grid_y, self.selected_unit)
                     
                     # For multi-tile units, fill all their cells
                     if is_multi_tile:
@@ -1163,8 +1207,8 @@ class BattleScene(Scene):
                                 fill_x, fill_y = grid_x + dx, grid_y + dy
                                 if 0 <= fill_x < self.grid_size[0] and 0 <= fill_y < self.grid_size[1]:
                                     # Only fill if the cell is empty
-                                    if self.grid[fill_x][fill_y] is None:
-                                        self.grid[fill_x][fill_y] = self.selected_unit
+                                    if self._get_grid_value(fill_x, fill_y) is None:
+                                        self._set_grid_value(fill_x, fill_y, self.selected_unit)
                     
                     self.battle_message = f"Unit moved to ({grid_x}, {grid_y})"
                     self.current_phase = "attack"  # Switch to attack phase after moving
@@ -1180,7 +1224,7 @@ class BattleScene(Scene):
                 
                 else:
                     # Player is selecting a unit
-                    target = self.grid[grid_x][grid_y]
+                    target = self._get_grid_value(grid_x, grid_y)
                     if target in self.player_units and target["id"] not in self.acted_units:
                         self.selected_unit = target
                         self.move_range = self._calculate_move_range(target["position"], target["move_range"])
@@ -1192,7 +1236,7 @@ class BattleScene(Scene):
             defeated_units_this_attack = []
             
             if grid_pos in self.attack_range:
-                target = self.grid[grid_x][grid_y]
+                target = self._get_grid_value(grid_x, grid_y)
                 
                 # Find the actual unit if it's a multi-tile unit
                 if target is None:
@@ -1201,7 +1245,7 @@ class BattleScene(Scene):
                         for dy in range(-1, 2):
                             check_x, check_y = grid_x + dx, grid_y + dy
                             if 0 <= check_x < self.grid_size[0] and 0 <= check_y < self.grid_size[1]:
-                                check_target = self.grid[check_x][check_y]
+                                check_target = self._get_grid_value(check_x, check_y)
                                 if check_target in self.enemy_units:
                                     # Check if this is a multi-tile unit
                                     unit_size = check_target.get("size", (1, 1))
@@ -1257,14 +1301,14 @@ class BattleScene(Scene):
                                     # Make sure we're in bounds
                                     if 0 <= clear_x < self.grid_size[0] and 0 <= clear_y < self.grid_size[1]:
                                         # Only clear if this cell contains our defeated unit
-                                        if self.grid[clear_x][clear_y] == target:
-                                            self.grid[clear_x][clear_y] = None
+                                        if self._get_grid_value(clear_x, clear_y) == target:
+                                            self._set_grid_value(clear_x, clear_y, None)
                                             print(f"Cleared cell at ({clear_x}, {clear_y}) of defeated multi-tile unit")
                             
                             self.battle_message = f"You defeated the {target['name']} (all blocks)!"
                         else:
                             # For regular units, just clear the one cell
-                            self.grid[start_x][start_y] = None
+                            self._set_grid_value(start_x, start_y, None)
                             self.battle_message = f"You defeated the {target['name']}!"
                         
                         # Check win condition
@@ -1299,8 +1343,8 @@ class BattleScene(Scene):
                                 # Make sure we're in bounds
                                 if 0 <= clear_x < self.grid_size[0] and 0 <= clear_y < self.grid_size[1]:
                                     # Only clear if this cell contains our defeated unit
-                                    if self.grid[clear_x][clear_y] == defeated_unit:
-                                        self.grid[clear_x][clear_y] = None
+                                    if self._get_grid_value(clear_x, clear_y) == defeated_unit:
+                                        self._set_grid_value(clear_x, clear_y, None)
                                         print(f"Final check: Cleared cell at ({clear_x}, {clear_y}) of defeated multi-tile unit")
                 
                 # End player turn automatically once all units have acted
@@ -1317,7 +1361,7 @@ class BattleScene(Scene):
         elif self.current_phase == "ability":
             # Player is selecting an ability target
             if grid_pos in self.attack_range:  # Using attack_range for ability targeting
-                target = self.grid[grid_x][grid_y]
+                target = self._get_grid_value(grid_x, grid_y)
                 
                 # Find the actual unit if it's a multi-tile unit
                 if target is None:
@@ -1326,7 +1370,7 @@ class BattleScene(Scene):
                         for dy in range(-1, 2):
                             check_x, check_y = grid_x + dx, grid_y + dy
                             if 0 <= check_x < self.grid_size[0] and 0 <= check_y < self.grid_size[1]:
-                                check_target = self.grid[check_x][check_y]
+                                check_target = self._get_grid_value(check_x, check_y)
                                 if check_target in self.enemy_units:
                                     unit_size = check_target.get("size", (1, 1))
                                     if unit_size[0] > 1 or unit_size[1] > 1:
@@ -1375,13 +1419,13 @@ class BattleScene(Scene):
                                 for dy in range(unit_size[1]):
                                     clear_x, clear_y = start_x + dx, start_y + dy
                                     if 0 <= clear_x < self.grid_size[0] and 0 <= clear_y < self.grid_size[1]:
-                                        if self.grid[clear_x][clear_y] == target:
-                                            self.grid[clear_x][clear_y] = None
+                                        if self._get_grid_value(clear_x, clear_y) == target:
+                                            self._set_grid_value(clear_x, clear_y, None)
                             
                             self.battle_message = f"You used {ability_name} and defeated the {target['name']}!"
                         else:
                             # For regular units, just clear the one cell
-                            self.grid[start_x][start_y] = None
+                            self._set_grid_value(start_x, start_y, None)
                             self.battle_message = f"You used {ability_name} and defeated the {target['name']}!"
                         
                         # Check win condition
@@ -1744,82 +1788,119 @@ class BattleScene(Scene):
             self.battle_message = "Command Aura activated but no allies in range."
 
     def _calculate_distance(self, pos1, pos2):
-        """Calculate Manhattan distance between two grid positions"""
+        """Calculate Manhattan distance between two grid positions with caching"""
+        # Try cache first
+        cached_distance = cache_manager.get_distance(pos1, pos2)
+        if cached_distance is not None:
+            return cached_distance
+
+        # Calculate and cache
         x1, y1 = pos1
         x2, y2 = pos2
-        return abs(x1 - x2) + abs(y1 - y2)
+        distance = abs(x1 - x2) + abs(y1 - y2)
+
+        cache_manager.set_distance(pos1, pos2, distance)
+        return distance
         
     def _calculate_move_range(self, start_pos, move_range):
-        """Calculate available move positions"""
+        """Calculate available move positions with caching"""
+        # Try cache first
+        original_move_range = move_range
+        cached_range = cache_manager.get_move_range(start_pos, original_move_range, self.grid_size[0])
+        if cached_range is not None:
+            return cached_range
+
+        # Calculate and cache (BFS pathfinding)
         result = []
         to_check = [start_pos]
         checked = set()
-        
+
         # Simple breadth-first search for move range
         while to_check and move_range > 0:
             new_to_check = []
-            
+
             for pos in to_check:
                 x, y = pos
-                
+
                 # Check all four directions
                 for dx, dy in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
                     new_x, new_y = x + dx, y + dy
-                    
+
                     # Skip if out of bounds
                     if not (0 <= new_x < self.grid_size[0] and 0 <= new_y < self.grid_size[1]):
                         continue
-                    
+
                     # Skip if already checked
                     if (new_x, new_y) in checked:
                         continue
-                    
+
                     # Skip if occupied
                     if self.grid[new_x][new_y] is not None:
                         continue
-                    
+
                     # Add to result and check in next iteration
                     result.append((new_x, new_y))
                     new_to_check.append((new_x, new_y))
                     checked.add((new_x, new_y))
-            
+
             to_check = new_to_check
             move_range -= 1
-        
+
+        # Cache the result using original move range
+        cache_manager.set_move_range(start_pos, original_move_range, self.grid_size[0], result)
         return result
     
     def _calculate_attack_range(self, start_pos, attack_range):
-        """Calculate available attack positions"""
+        """Calculate available attack positions with caching"""
+        # Try cache first
+        cached_range = cache_manager.get_attack_range(start_pos, attack_range, self.grid_size[0])
+        if cached_range is not None:
+            return cached_range
+
+        # Calculate and cache
         result = []
         x, y = start_pos
-        
+
         # Check all cells within attack range (using Manhattan distance)
         for dx in range(-attack_range, attack_range + 1):
             for dy in range(-attack_range, attack_range + 1):
                 if abs(dx) + abs(dy) <= attack_range:  # Manhattan distance
                     new_x, new_y = x + dx, y + dy
-                    
+
                     # Skip if out of bounds
                     if not (0 <= new_x < self.grid_size[0] and 0 <= new_y < self.grid_size[1]):
                         continue
-                    
+
                     # Skip the unit's own position
                     if new_x == x and new_y == y:
                         continue
-                    
+
                     # Add to result
                     result.append((new_x, new_y))
-        
+
+        # Cache the result
+        cache_manager.set_attack_range(start_pos, attack_range, self.grid_size[0], result)
         return result 
 
     # --- Winnability helpers ---
     def _calculate_unit_power(self, unit):
-        """Estimate a unit's combat power from its stats."""
+        """Estimate a unit's combat power from its stats with caching."""
+        unit_id = unit.get("id", unit.get("instance_id", "unknown"))
+
+        # Try cache first
+        cached_power = cache_manager.get_unit_power(unit_id)
+        if cached_power is not None:
+            return cached_power
+
+        # Calculate and cache
         max_hp = unit.get("max_hp", unit.get("hp", 1))
         attack = unit.get("attack", 0)
         defense = unit.get("defense", 0)
         # Simple linear heuristic
-        return int(max_hp + attack * 5 + defense * 3)
+        power = int(max_hp + attack * 5 + defense * 3)
+
+        cache_manager.set_unit_power(unit_id, power)
+        return power
 
     def _calculate_army_power(self, units):
         """Sum power across a list of units."""
@@ -1875,3 +1956,73 @@ class BattleScene(Scene):
                 enemy["defense"] = max(0, int(enemy.get("defense", 0) * scale))
                 enemy["max_hp"] = max(1, int(enemy.get("max_hp", enemy.get("hp", 1)) * scale))
                 enemy["hp"] = min(enemy.get("hp", enemy["max_hp"]), enemy["max_hp"])
+
+    # --- Spatial Grid Management ---
+    def _update_spatial_grid(self):
+        """Update the spatial grid with current unit positions"""
+        # Clear the grid first
+        spatial_grid.clear()
+
+        # Add all player units
+        for unit in self.player_units:
+            if unit and "position" in unit:
+                x, y = unit["position"]
+                size = unit.get("size", (1, 1))
+                unit_id = unit.get("id", unit.get("instance_id", str(id(unit))))
+                spatial_grid.add_object(unit_id, x * CELL_SIZE, y * CELL_SIZE,
+                                      size[0] * CELL_SIZE, size[1] * CELL_SIZE)
+
+        # Add all enemy units
+        for unit in self.enemy_units:
+            if unit and "position" in unit:
+                x, y = unit["position"]
+                size = unit.get("size", (1, 1))
+                unit_id = unit.get("id", unit.get("instance_id", str(id(unit))))
+                spatial_grid.add_object(unit_id, x * CELL_SIZE, y * CELL_SIZE,
+                                      size[0] * CELL_SIZE, size[1] * CELL_SIZE)
+
+    def _find_nearest_unit_optimized(self, from_pos, units, max_distance=1000):
+        """Find the nearest unit using spatial partitioning optimization"""
+        from_x, from_y = from_pos
+        pixel_x, pixel_y = from_x * CELL_SIZE, from_y * CELL_SIZE
+
+        # Use spatial grid to find nearby objects
+        nearby_obj_ids = spatial_grid.get_nearby_objects(pixel_x, pixel_y, max_distance)
+
+        if not nearby_obj_ids:
+            # Fallback to original method
+            return min(units, key=lambda u: self._calculate_distance(from_pos, u["position"]))
+
+        # Find units that are in nearby objects
+        nearby_units = []
+        for unit in units:
+            unit_id = unit.get("id", unit.get("instance_id", str(id(unit))))
+            if unit_id in nearby_obj_ids:
+                nearby_units.append(unit)
+
+        if not nearby_units:
+            # Fallback to original method
+            return min(units, key=lambda u: self._calculate_distance(from_pos, u["position"]))
+
+        # Find closest among nearby units
+        return min(nearby_units, key=lambda u: self._calculate_distance(from_pos, u["position"]))
+
+    def _get_units_in_range_optimized(self, center_pos, radius, units):
+        """Get all units within a certain radius using spatial partitioning"""
+        center_x, center_y = center_pos
+        pixel_x, pixel_y = center_x * CELL_SIZE, center_y * CELL_SIZE
+        pixel_radius = radius * CELL_SIZE
+
+        # Use spatial grid to find nearby objects
+        nearby_obj_ids = spatial_grid.get_nearby_objects(pixel_x, pixel_y, pixel_radius)
+
+        # Filter units that are in range
+        units_in_range = []
+        for unit in units:
+            unit_id = unit.get("id", unit.get("instance_id", str(id(unit))))
+            if unit_id in nearby_obj_ids:
+                distance = self._calculate_distance(center_pos, unit["position"])
+                if distance <= radius:
+                    units_in_range.append(unit)
+
+        return units_in_range

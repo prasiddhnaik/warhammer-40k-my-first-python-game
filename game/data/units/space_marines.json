@@ -51,6 +51,19 @@
     "attack_damage_type": "normal",
     "faction": "space_marines"
   },
+  "assault": {
+    "name": "Space Marine Assault",
+    "hp": 110,
+    "max_hp": 110,
+    "attack": 25,
+    "defense": 12,
+    "move_range": 5,
+    "attack_range": 1,
+    "abilities": ["jump_pack", "chainsword", "plasma_pistol"],
+    "size": [1, 1],
+    "attack_damage_type": "normal",
+    "faction": "space_marines"
+  },
   "captain": {
     "name": "Space Marine Captain",
     "hp": 200,

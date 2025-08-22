@@ -4,8 +4,11 @@ Advanced artificial intelligence for faction-specific tactical behaviors
 """
 import random
 import math
+import time
 from typing import Dict, List, Tuple, Optional
 from enum import Enum
+from game.core.cache_manager import cache_manager
+from game.core.spatial_partitioning import collision_detector
 
 class AIPersonality(Enum):
     AGGRESSIVE = "aggressive"
@@ -222,16 +225,27 @@ class TacticalAI:
         
         return actions
     
-    def _calculate_tactical_action(self, battle_scene, unit: Dict, enemies: List[Dict], 
+    def _calculate_tactical_action(self, battle_scene, unit: Dict, enemies: List[Dict],
                                  allies: List[Dict]) -> Dict:
-        """Calculate best tactical action considering multiple factors"""
+        """Calculate best tactical action considering multiple factors with caching"""
+        # Create cache key based on unit state and battlefield situation
+        unit_id = unit.get("id", unit.get("instance_id", "unknown"))
+        enemy_ids = tuple(sorted(e.get("id", e.get("instance_id", str(i))) for i, e in enumerate(enemies)))
+        cache_key = f"tactical_{unit_id}_{unit['position']}_{enemy_ids}_{len(allies)}"
+
+        # Try cache first
+        cached_decision = cache_manager.get_ai_decision(cache_key)
+        if cached_decision is not None:
+            return cached_decision
+
+        # Calculate tactical action (expensive computation)
         # Analyze battlefield situation
         threat_map = self._create_threat_map(battle_scene, enemies)
         priority_targets = self._prioritize_targets(unit, enemies)
-        
+
         best_action = None
         best_score = -1
-        
+
         # Evaluate attack options
         for target in priority_targets[:3]:  # Consider top 3 targets
             distance = self._calculate_distance(unit["position"], target["position"])
@@ -246,7 +260,7 @@ class TacticalAI:
                         "position": target["position"],
                         "score": score
                     }
-        
+
         # Evaluate movement options if no good attack
         if best_action is None:
             move_options = self._get_tactical_move_options(battle_scene, unit, enemies, allies)
@@ -261,11 +275,13 @@ class TacticalAI:
                         "to": move_pos,
                         "score": score
                     }
-        
+
         # Fallback to simple behavior
         if best_action is None:
             best_action = self._calculate_aggressive_action(battle_scene, unit, enemies)
-        
+
+        # Cache the result
+        cache_manager.set_ai_decision(cache_key, best_action)
         return best_action
     
     def _create_threat_map(self, battle_scene, enemies: List[Dict]) -> Dict:
@@ -468,16 +484,29 @@ class TacticalAI:
         return self._calculate_aggressive_action(battle_scene, unit, enemies)
     
     def _find_closest_enemy(self, unit: Dict, enemies: List[Dict]) -> Optional[Dict]:
-        """Find the closest enemy to the unit"""
+        """Find the closest enemy to the unit using spatial partitioning optimization"""
         if not enemies:
             return None
-        
-        unit_pos = unit["position"]
-        return min(enemies, key=lambda e: self._calculate_distance(unit_pos, e["position"]))
+
+        # Try to use optimized collision detection
+        try:
+            return collision_detector.find_closest_unit(enemies, unit["position"])
+        except Exception:
+            # Fallback to original method if spatial grid is not available
+            unit_pos = unit["position"]
+            return min(enemies, key=lambda e: self._calculate_distance(unit_pos, e["position"]))
     
     def _calculate_distance(self, pos1: Tuple[int, int], pos2: Tuple[int, int]) -> int:
-        """Calculate Manhattan distance between two positions"""
-        return abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
+        """Calculate Manhattan distance between two positions with caching"""
+        # Try cache first
+        cached_distance = cache_manager.get_distance(pos1, pos2)
+        if cached_distance is not None:
+            return int(cached_distance)
+
+        # Calculate and cache
+        distance = abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
+        cache_manager.set_distance(pos1, pos2, float(distance))
+        return distance
     
     def _calculate_aggressive_move(self, battle_scene, unit: Dict, 
                                  target_pos: Tuple[int, int]) -> Tuple[int, int]:

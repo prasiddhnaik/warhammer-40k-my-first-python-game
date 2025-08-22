@@ -57,41 +57,94 @@ class AudioSystem:
     
     def _generate_placeholder_sounds(self):
         """Generate basic placeholder sounds using pygame"""
-        # Create basic sound effects programmatically
-        self._create_procedural_sound("button_click", frequency=800, duration=0.1)
-        self._create_procedural_sound("button_hover", frequency=600, duration=0.05)
-        self._create_procedural_sound("bolter_fire", frequency=400, duration=0.2, noise=True)
-        self._create_procedural_sound("explosion", frequency=200, duration=0.5, noise=True)
-        self._create_procedural_sound("sword_clash", frequency=1200, duration=0.3, metallic=True)
+        # Create basic sound effects programmatically with better quality
+        self._create_procedural_sound("button_click", frequency=800, duration=0.1, wave_type="sine")
+        self._create_procedural_sound("button_hover", frequency=600, duration=0.05, wave_type="sine")
+
+        # Combat sounds
+        self._create_procedural_sound("bolter_fire", frequency=300, duration=0.3, wave_type="burst", burst_count=5)
+        self._create_procedural_sound("explosion", frequency=100, duration=0.8, wave_type="explosion")
+        self._create_procedural_sound("sword_clash", frequency=800, duration=0.25, wave_type="metallic")
+        self._create_procedural_sound("plasma_shot", frequency=200, duration=0.4, wave_type="plasma")
+        self._create_procedural_sound("pulse_rifle", frequency=150, duration=0.2, wave_type="pulse")
+        self._create_procedural_sound("waaagh_battle_cry", frequency=120, duration=1.0, wave_type="ork_cry")
+        self._create_procedural_sound("generic_attack", frequency=250, duration=0.2, wave_type="impact")
+
+        # Combat impact sounds
+        self._create_procedural_sound("critical_hit", frequency=600, duration=0.4, wave_type="critical")
+        self._create_procedural_sound("impact", frequency=80, duration=0.15, wave_type="thud")
+        self._create_procedural_sound("unit_death", frequency=50, duration=0.6, wave_type="death_rattle")
     
-    def _create_procedural_sound(self, name: str, frequency: int, duration: float, 
-                               noise: bool = False, metallic: bool = False):
+    def _create_procedural_sound(self, name: str, frequency: int, duration: float,
+                               wave_type: str = "sine", fade_out: float = 0.7, burst_count: int = 1):
         """Create a basic procedural sound effect"""
         sample_rate = 22050
         frames = int(duration * sample_rate)
-        
-        # Generate waveform
-        if noise:
-            # White noise for explosions/guns
-            samples = [random.randint(-32767, 32767) for _ in range(frames)]
-        elif metallic:
-            # Harmonic series for metallic sounds
-            samples = []
-            for i in range(frames):
-                t = i / sample_rate
+
+        # Generate waveform based on type
+        samples = []
+        for i in range(frames):
+            t = i / sample_rate
+            progress = t / duration
+
+            import math
+            if wave_type == "burst":
+                # Repeating bursts (e.g., bolter fire) - create short pulses
+                if burst_count < 1:
+                    burst_count = 1
+                position = progress * burst_count
+                frac = position - int(position)
+                # active during first 40% of each burst
+                if frac < 0.4:
+                    env = (1 - progress ** fade_out)
+                    sample = 7000 * math.sin(2 * math.pi * frequency * t) * env
+                else:
+                    sample = 0
+            elif wave_type == "explosion":
+                # Controlled noisy explosion with decay
+                sample = int(random.randint(-14000, 14000) * (1 - progress) ** 2)
+            elif wave_type == "metallic":
+                # Metallic / clang using harmonics
                 sample = 0
-                for harmonic in [1, 2, 3, 5]:
-                    sample += 8000 * (1/harmonic) * (1 if int(frequency * harmonic * t * 2) % 2 else -1)
-                samples.append(int(sample * (1 - t/duration)))  # Fade out
-        else:
-            # Simple tone
-            samples = []
-            for i in range(frames):
-                t = i / sample_rate
-                amplitude = 16000 * (1 - t/duration)  # Fade out
-                sample = amplitude * (1 if int(frequency * t * 2) % 2 else -1)
-                samples.append(int(sample))
-        
+                for h in [1, 2, 3, 5]:
+                    sample += int(3000 * (1/h) * (1 if int(frequency * h * t * 2) % 2 else -1))
+                sample = int(sample * (1 - progress))
+            elif wave_type == "plasma":
+                # Plasma: sawtooth with subtle noise
+                sample = int(3000 * (2 * (frequency * t % 1) - 1) * (1 - progress ** fade_out)) + int(random.randint(-800, 800) * (1 - progress))
+            elif wave_type == "pulse":
+                # Short square pulse
+                sample = 6000 * (1 if math.sin(2 * math.pi * frequency * t) > 0 else -1) * (1 - progress ** fade_out)
+            elif wave_type == "ork_cry":
+                # Low noisy chant for orks
+                sample = int(random.randint(-8000, 8000) * (0.5 + 0.5 * math.sin(2 * math.pi * 3 * t)) * (1 - progress))
+            elif wave_type == "critical":
+                # High pitched short burst
+                sample = int(10000 * math.sin(2 * math.pi * (frequency * 2) * t) * (1 - progress ** (fade_out/2)))
+            elif wave_type == "thud":
+                # Low thud
+                sample = int(8000 * math.sin(2 * math.pi * (frequency/2) * t) * (1 - progress) )
+            elif wave_type == "death_rattle":
+                # Low, rattling noise
+                sample = int(random.randint(-6000, 6000) * (1 - progress) * math.sin(2 * math.pi * 30 * t))
+            elif wave_type == "noise":
+                # Controlled noise for generic effects
+                sample = int(random.randint(-12000, 12000) * (1 - progress))
+            elif wave_type == "sine":
+                # Clean sine wave for UI sounds
+                sample = int(8000 * math.sin(2 * math.pi * frequency * t) * (1 - progress ** fade_out))
+            elif wave_type == "square":
+                # Square wave for mechanical sounds
+                sample = int(6000 * (1 if math.sin(2 * math.pi * frequency * t) > 0 else -1) * (1 - progress ** fade_out))
+            elif wave_type == "sawtooth":
+                # Sawtooth wave for weapon sounds
+                sample = int(4000 * (2 * (frequency * t % 1) - 1) * (1 - progress ** fade_out))
+            else:
+                # Default sine wave
+                sample = int(6000 * math.sin(2 * math.pi * frequency * t) * (1 - progress ** fade_out))
+
+            samples.append(int(sample))
+
         # Convert to NumPy int16 array and ensure proper channels for mixer
         try:
             arr = np.asarray(samples, dtype=np.int16)
