@@ -10,15 +10,16 @@ class UnitSprite(Sprite):
     """
     Sprite class specifically for game units
     """
-    def __init__(self, unit, position=(0, 0), scale=1.0, target_size=None):
+    def __init__(self, unit, position=(0, 0), scale=1.0, target_size=None, audio_system=None):
         """
         Initialize a unit sprite
-        
+
         Args:
             unit: Unit object or dictionary
             position: (x, y) position on screen (top-left corner)
             scale: Scale factor for the image (used if target_size is None)
             target_size: Optional (width, height) tuple for fixed size
+            audio_system: Audio system instance for sound effects
         """
         # Extract position from unit if available and position not specified
         unit_position = (0, 0)
@@ -49,7 +50,10 @@ class UnitSprite(Sprite):
         
         # Store the unit
         self.unit = unit
-        
+
+        # Store audio system reference
+        self.audio_system = audio_system
+
         # Try to load the unit's sprite based on faction and type
         self._load_unit_sprite()
         
@@ -76,15 +80,31 @@ class UnitSprite(Sprite):
         # Movement animation
         self.move_start = None
         self.move_end = None
-        self.move_duration = 0.3  # seconds
+        self.move_duration = 0.5  # seconds - slightly longer for more visible walking
         self.move_timer = 0
         self.moving = False
-        
+
+        # Walking animation properties
+        self.walking = False
+        self.walk_frame_timer = 0
+        self.walk_frame_duration = 0.12  # seconds per frame - faster for smoother animation
+        self.walk_frame = 0
+        self.walk_frames = 6  # Number of walking animation frames - increased for smoother motion
+        self.facing_direction = (0, 1)  # Default facing down
+        self.walk_bounce_height = 3  # How much the unit bounces when walking
+        self.walk_squash_amount = 0.1  # How much the unit squashes when walking (0.0 to 1.0)
+
         # Attack animation
         self.attack_flash_duration = 0.2  # seconds
         self.attack_flash_timer = 0
         self.attack_flashing = False
         self.flash_color = (255, 0, 0, 150)  # Red with alpha
+
+        # Footstep effect
+        self.footstep_timer = 0
+        self.footstep_interval = 0.18  # seconds between footsteps - slightly faster
+        self.footstep_radius = 8
+        self.footstep_color = (100, 100, 100, 100)  # Gray with alpha
         
         # Damage text animation
         self.damage_text = None
@@ -276,15 +296,31 @@ class UnitSprite(Sprite):
     def start_move_animation(self, start_pos, end_pos):
         """
         Start an animation to move the unit from start to end position
-        
+
         Args:
-            start_pos: Starting grid position (x, y)
-            end_pos: Ending grid position (x, y)
+            start_pos: Starting screen position (x, y)
+            end_pos: Ending screen position (x, y)
         """
         self.move_start = start_pos
         self.move_end = end_pos
         self.move_timer = 0
         self.moving = True
+        self.walking = True
+        self.walk_frame = 0
+        self.walk_frame_timer = 0
+
+        # Calculate facing direction based on movement
+        dx = end_pos[0] - start_pos[0]
+        dy = end_pos[1] - start_pos[1]
+        if abs(dx) > abs(dy):
+            self.facing_direction = (1 if dx > 0 else -1, 0)
+        else:
+            self.facing_direction = (0, 1 if dy > 0 else -1)
+
+        # Play movement start sound
+        if self.audio_system:
+            unit_type = self.unit_type if hasattr(self, 'unit_type') else "generic"
+            self.audio_system.play_movement_sound(unit_type, "movement_start")
     
     def start_attack_animation(self):
         """Start the attack flash animation"""
@@ -332,6 +368,7 @@ class UnitSprite(Sprite):
             self.move_timer += dt
             if self.move_timer >= self.move_duration:
                 self.moving = False
+                self.walking = False
                 self.set_position(self.move_end[0], self.move_end[1])
             else:
                 # Interpolate position
@@ -339,6 +376,26 @@ class UnitSprite(Sprite):
                 x = self.move_start[0] + (self.move_end[0] - self.move_start[0]) * progress
                 y = self.move_start[1] + (self.move_end[1] - self.move_start[1]) * progress
                 self.set_position(x, y)
+
+        # Update walking animation frames
+        if self.walking:
+            self.walk_frame_timer += dt
+            if self.walk_frame_timer >= self.walk_frame_duration:
+                self.walk_frame_timer = 0
+                self.walk_frame = (self.walk_frame + 1) % self.walk_frames
+
+                # Play footstep sound when frame changes
+                if self.audio_system:
+                    unit_type = self.unit_type if hasattr(self, 'unit_type') else "generic"
+                    if self.walk_frame % 2 == 0:  # Play sound on alternating frames
+                        self.audio_system.play_movement_sound(unit_type, "footstep")
+
+        # Update footstep effects
+        if self.walking:
+            self.footstep_timer += dt
+            if self.footstep_timer >= self.footstep_interval:
+                self.footstep_timer = 0
+                # Footstep effect will be drawn in render method
         
         # Update attack flash animation
         if self.attack_flashing:
@@ -469,8 +526,48 @@ class UnitSprite(Sprite):
             flash_surface.fill(self.flash_color)
             screen.blit(flash_surface, self.rect)
         
-        # Draw the sprite image (either placeholder or actual unit image)
-        screen.blit(self.image, self.rect)
+        # Draw the sprite image with walking effects
+        if self.walking:
+            # Create a copy of the image for walking effects
+            walking_image = self.image.copy()
+
+            # Calculate walking animation progress (0.0 to 1.0)
+            walk_progress = self.walk_frame / (self.walk_frames - 1)
+
+            # Apply bouncing effect
+            bounce_offset = self.walk_bounce_height * (1 - abs(2 * walk_progress - 1))
+
+            # Apply squashing effect
+            squash_factor = 1.0 + (self.walk_squash_amount * (1 - abs(2 * walk_progress - 1)))
+            walk_width = int(walking_image.get_width() * squash_factor)
+            walk_height = int(walking_image.get_height() / squash_factor)
+
+            # Scale the image for squashing effect
+            walking_image = pygame.transform.scale(walking_image, (walk_width, walk_height))
+
+            # Create walking rect with bouncing and centering
+            walking_rect = pygame.Rect(0, 0, walk_width, walk_height)
+            walking_rect.centerx = self.rect.centerx
+            walking_rect.centery = self.rect.centery - bounce_offset
+
+            # Apply direction-based flip/transformation
+            if self.facing_direction[0] < 0:  # Facing left
+                walking_image = pygame.transform.flip(walking_image, True, False)  # Horizontal flip
+            elif self.facing_direction[0] > 0:  # Facing right
+                walking_image = walking_image  # No flip needed for right
+
+            # Add a slight tint to show walking
+            walking_tint = pygame.Surface(walking_image.get_size(), pygame.SRCALPHA)
+            walking_tint.fill((255, 255, 255, 40))  # Slightly more visible white tint
+            walking_image.blit(walking_tint, (0, 0), special_flags=pygame.BLEND_ALPHA_SDL2)
+
+            screen.blit(walking_image, walking_rect)
+
+            # Draw footstep effects
+            self._draw_footstep_effects(screen)
+        else:
+            # Draw normal sprite
+            screen.blit(self.image, self.rect)
         
         # Draw selection outline if selected
         if self.is_selected:
@@ -495,10 +592,35 @@ class UnitSprite(Sprite):
             flash_surface.fill(self.flash_color)
             screen.blit(flash_surface, self.rect.topleft)
 
+    def _draw_footstep_effects(self, screen):
+        """Draw footstep effects during walking"""
+        if not self.walking:
+            return
+
+        # Draw footsteps at the unit's position
+        footstep_center = self.rect.center
+
+        # Alternate footstep positions for left and right foot
+        foot_offset = 12
+        if self.walk_frame % 2 == 0:
+            # Left foot
+            foot_x = footstep_center[0] - foot_offset
+            foot_y = footstep_center[1] + 15
+        else:
+            # Right foot
+            foot_x = footstep_center[0] + foot_offset
+            foot_y = footstep_center[1] + 15
+
+        # Draw footstep circle
+        footstep_surface = pygame.Surface((self.footstep_radius * 2, self.footstep_radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(footstep_surface, self.footstep_color[:3], (self.footstep_radius, self.footstep_radius), self.footstep_radius)
+        footstep_rect = footstep_surface.get_rect(center=(foot_x, foot_y))
+        screen.blit(footstep_surface, footstep_rect)
+
     def set_position(self, x, y):
         """
         Set the sprite position
-        
+
         Args:
             x: X coordinate (screen coordinates)
             y: Y coordinate (screen coordinates)

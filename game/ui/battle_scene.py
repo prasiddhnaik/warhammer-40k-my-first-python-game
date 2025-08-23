@@ -13,6 +13,7 @@ from game.core.sprite import Sprite
 from game.core.cache_manager import cache_manager
 from game.core.object_pool import object_pool
 from game.core.spatial_partitioning import spatial_grid, collision_detector
+from game.core.audio_system import AudioSystem
 
 # Grid cell size for the battle arena
 CELL_SIZE = 64
@@ -31,21 +32,6 @@ class BattleScene(Scene):
     def __init__(self, game_manager):
         """Initialize the battle scene"""
         super().__init__(game_manager)
-
-    def _get_grid_index(self, x: int, y: int) -> int:
-        """Convert 2D grid coordinates to 1D index for optimized access"""
-        return y * self.grid_size[0] + x
-
-    def _get_grid_value(self, x: int, y: int):
-        """Get value from grid using optimized 1D access"""
-        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
-            return self.grid[self._get_grid_index(x, y)]
-        return None
-
-    def _set_grid_value(self, x: int, y: int, value):
-        """Set value in grid using optimized 1D access"""
-        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
-            self.grid[self._get_grid_index(x, y)] = value
         self.buttons = []
         self.hover_button = None
         
@@ -90,9 +76,28 @@ class BattleScene(Scene):
             "medium": pygame.font.Font(None, 32),
             "large": pygame.font.Font(None, 48)
         }
-        
+
+        # Initialize audio system
+        self.audio_system = AudioSystem()
+
         # Initialize sample battle (will be replaced with mission data)
         self._initialize_sample_battle()
+
+    def _get_grid_index(self, x: int, y: int) -> int:
+        """Convert 2D grid coordinates to 1D index for optimized access"""
+        return y * self.grid_size[0] + x
+
+    def _get_grid_value(self, x: int, y: int):
+        """Get value from grid using optimized 1D access"""
+        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
+            return self.grid[self._get_grid_index(x, y)]
+        return None
+
+    def _set_grid_value(self, x: int, y: int, value):
+        """Set value in grid using optimized 1D access"""
+        if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:
+            self.grid[self._get_grid_index(x, y)] = value
+
         
     def _initialize_sample_battle(self):
         """Initialize a sample battle using UnitLoader."""
@@ -515,6 +520,15 @@ class BattleScene(Scene):
                 
     def update(self):
         """Update the battle scene"""
+        # Advance unit sprite animations (movement, walking, effects)
+        if self.unit_sprites:
+            dt = getattr(self.game_manager, 'delta_time', 0.016) or 0.016
+            for sprite in list(self.unit_sprites.values()):
+                try:
+                    sprite.update(dt)
+                except Exception:
+                    pass
+
         # Update spatial grid periodically (every few frames)
         if hasattr(self, '_spatial_grid_update_counter'):
             self._spatial_grid_update_counter += 1
@@ -524,6 +538,19 @@ class BattleScene(Scene):
         else:
             self._spatial_grid_update_counter = 0
             self._update_spatial_grid()
+
+        # Check for walking animation completion
+        if self.current_phase == "walking" and self.selected_unit:
+            unit_id = self.selected_unit["id"]
+            if unit_id in self.unit_sprites:
+                sprite = self.unit_sprites[unit_id]
+                # Check if the walking animation is complete
+                if not sprite.moving and hasattr(self.selected_unit, "is_animating") and self.selected_unit["is_animating"]:
+                    # Animation is complete
+                    self.selected_unit["is_animating"] = False
+                    # Return to select phase so the player can move other units first
+                    self.current_phase = "select"
+                    self.battle_message = f"Unit arrived at {self.selected_unit['position']}. Select next unit or attack."
 
         # If it's the enemy's turn, handle AI
         if self.turn == "enemy" and self.current_phase == "enemy":
@@ -650,7 +677,7 @@ class BattleScene(Scene):
                     
                     # Get or create unit sprite
                     if unit_id not in self.unit_sprites or self.is_fullscreen:
-                        sprite = UnitSprite(unit, screen_pos, target_size=sprite_target_size)
+                        sprite = UnitSprite(unit, screen_pos, target_size=sprite_target_size, audio_system=self.audio_system)
                         self.unit_sprites[unit_id] = sprite
                     else:
                         sprite = self.unit_sprites[unit_id]
@@ -696,12 +723,12 @@ class BattleScene(Scene):
             # Create sprite with appropriate size
             if unit_id not in self.unit_sprites or self.is_fullscreen:
                 # Create new sprite using the exact screen position and size
-                sprite = UnitSprite(unit, screen_pos, target_size=sprite_pixel_size)
-                
+                sprite = UnitSprite(unit, screen_pos, target_size=sprite_pixel_size, audio_system=self.audio_system)
+
                 # Explicitly set the rectangle position to ensure correct placement
                 if hasattr(sprite, 'rect'):
                     sprite.rect.topleft = screen_pos
-                
+
                 self.unit_sprites[unit_id] = sprite
             else:
                 sprite = self.unit_sprites[unit_id]
@@ -992,8 +1019,10 @@ class BattleScene(Scene):
                     bw = max(80, int(bw * scale))
                     bs = max(10, int(bs * scale))
                 
-                # Check if the unit has already acted
+                # Check if the unit has already acted or already moved
                 unit_has_acted = self.selected_unit["id"] in self.acted_units
+                unit_has_moved = self.selected_unit.get("has_moved", False)
+                unit_has_attacked = self.selected_unit.get("has_attacked", False)
                 if self.debug_mode:
                     print(f"DEBUG: Unit has acted: {unit_has_acted}")
                     print(f"DEBUG: Current phase: {self.current_phase}")
@@ -1030,13 +1059,13 @@ class BattleScene(Scene):
                         screen, "MOVE", 
                         (move_button_x, button_y),
                         (bw, button_height),
-                        hover=self.hover_button == "move" and not unit_has_acted,
+                        hover=self.hover_button == "move" and not unit_has_moved,
                         centered=True,
-                        bg_color=(80, 80, 160) if not unit_has_acted else (40, 40, 60)
+                        bg_color=(80, 80, 160) if not unit_has_moved else (40, 40, 60)
                     )
                     
-                    # Only add button to clickable list if unit hasn't acted
-                    if not unit_has_acted:
+                    # Only add button to clickable list if unit hasn't moved
+                    if not unit_has_moved:
                         self.buttons.append({"id": "move", "rect": move_button_rect})
                         if self.debug_mode:
                             print(f"DEBUG: Move button rect: {move_button_rect}")
@@ -1046,13 +1075,13 @@ class BattleScene(Scene):
                         screen, "ATTACK", 
                         (attack_button_x, button_y),
                         (bw, button_height),
-                        hover=self.hover_button == "attack" and not unit_has_acted,
+                        hover=self.hover_button == "attack" and not unit_has_attacked,
                         centered=True,
-                        bg_color=(160, 80, 80) if not unit_has_acted else (40, 40, 60)
+                        bg_color=(160, 80, 80) if not unit_has_attacked else (40, 40, 60)
                     )
                     
-                    # Only add button to clickable list if unit hasn't acted
-                    if not unit_has_acted:
+                    # Only add button to clickable list if unit hasn't attacked
+                    if not unit_has_attacked:
                         self.buttons.append({"id": "attack", "rect": attack_button_rect})
                         if self.debug_mode:
                             print(f"DEBUG: Attack button rect: {attack_button_rect}")
@@ -1062,13 +1091,13 @@ class BattleScene(Scene):
                         screen, "ABILITY", 
                         (ability_button_x, button_y),
                         (bw, button_height),
-                        hover=self.hover_button == "ability" and not unit_has_acted,
+                        hover=self.hover_button == "ability" and not unit_has_attacked,
                         centered=True,
-                        bg_color=(80, 160, 80) if not unit_has_acted else (40, 40, 60)
+                        bg_color=(80, 160, 80) if not unit_has_attacked else (40, 40, 60)
                     )
                     
-                    # Only add button to clickable list if unit hasn't acted
-                    if not unit_has_acted:
+                    # Only add button to clickable list if unit hasn't attacked
+                    if not unit_has_attacked:
                         self.buttons.append({"id": "ability", "rect": ability_button_rect})
                         if self.debug_mode:
                             print(f"DEBUG: Ability button rect: {ability_button_rect}")
@@ -1148,6 +1177,14 @@ class BattleScene(Scene):
         """Handle a click on the grid."""
         grid_x, grid_y = grid_pos
         
+        # Compute grid layout values used for animations and positioning
+        screen_width, screen_height = pygame.display.get_surface().get_size()
+        adjusted_cell_size = CELL_SIZE if not self.is_fullscreen else int(CELL_SIZE * 1.25)
+        grid_width = self.grid_size[0] * adjusted_cell_size
+        grid_height = self.grid_size[1] * adjusted_cell_size
+        grid_offset_x = (screen_width - grid_width) // 2
+        grid_offset_y = 100
+        
         # Ensure grid_pos is within bounds
         if not (0 <= grid_x < self.grid_size[0] and 0 <= grid_y < self.grid_size[1]):
             return
@@ -1169,7 +1206,7 @@ class BattleScene(Scene):
                 # Don't calculate move range yet, wait for move button
             else:
                 if target and target in self.player_units and target["id"] in self.acted_units:
-                    self.battle_message = f"{target['name']} has already acted this turn."
+                    self.battle_message = f"{target['name']} has already acted this turn. Choose another unit or end turn."
                 elif target and target in self.enemy_units:
                     self.battle_message = "That's an enemy unit. Select one of your units."
                 else:
@@ -1183,8 +1220,30 @@ class BattleScene(Scene):
                 if grid_pos in self.move_range:
                     # Valid move destination
                     old_x, old_y = self.selected_unit["position"]
+
+                    # Start walking animation for the unit
+                    unit_id = self.selected_unit["id"]
+                    if unit_id in self.unit_sprites:
+                        # Convert grid positions to screen positions for animation
+                        old_screen_x = grid_offset_x + old_x * adjusted_cell_size
+                        old_screen_y = grid_offset_y + old_y * adjusted_cell_size
+                        new_screen_x = grid_offset_x + grid_x * adjusted_cell_size
+                        new_screen_y = grid_offset_y + grid_y * adjusted_cell_size
+
+                        # Start the walking animation
+                        self.unit_sprites[unit_id].start_move_animation(
+                            (old_screen_x, old_screen_y),
+                            (new_screen_x, new_screen_y)
+                        )
+
+                        # Set animation state
+                        self.selected_unit["is_animating"] = True
+                        self.selected_unit["animation_end_position"] = grid_pos
+                        self.selected_unit["animation_start_time"] = pygame.time.get_ticks()
+
+                    # Clear old position immediately for grid logic
                     self._set_grid_value(old_x, old_y, None)
-                    
+
                     # Support for multi-tile units - clear all old positions
                     unit_size = self.selected_unit.get("size", (1, 1))
                     is_multi_tile = unit_size[0] > 1 or unit_size[1] > 1
@@ -1195,11 +1254,11 @@ class BattleScene(Scene):
                                 if 0 <= clear_x < self.grid_size[0] and 0 <= clear_y < self.grid_size[1]:
                                     if self._get_grid_value(clear_x, clear_y) == self.selected_unit:
                                         self._set_grid_value(clear_x, clear_y, None)
-                    
-                    # Set new position and update grid
+
+                    # Set new position and update grid immediately for collision detection
                     self.selected_unit["position"] = grid_pos
                     self._set_grid_value(grid_x, grid_y, self.selected_unit)
-                    
+
                     # For multi-tile units, fill all their cells
                     if is_multi_tile:
                         for dx in range(unit_size[0]):
@@ -1209,26 +1268,42 @@ class BattleScene(Scene):
                                     # Only fill if the cell is empty
                                     if self._get_grid_value(fill_x, fill_y) is None:
                                         self._set_grid_value(fill_x, fill_y, self.selected_unit)
-                    
-                    self.battle_message = f"Unit moved to ({grid_x}, {grid_y})"
-                    self.current_phase = "attack"  # Switch to attack phase after moving
+
+                    self.battle_message = f"{self.selected_unit['name']} is walking to ({grid_x}, {grid_y})..."
+                    self.current_phase = "walking"  # New phase for walking animation
                     self.selected_unit["has_moved"] = True
-                    self.acted_units.add(self.selected_unit["id"])
+                    
+                    # Check if unit has both moved and attacked - if so, mark as fully acted
+                    if self.selected_unit.get("has_moved", False) and self.selected_unit.get("has_attacked", False):
+                        self.acted_units.add(self.selected_unit["id"])
+                        
                     # Clear move range to remove blue indicators
                     self.move_range = []
-                    self.attack_range = self._calculate_attack_range(grid_pos, self.selected_unit["attack_range"])
-                    # If all player units have acted, end the player's turn automatically
-                    if all(unit["id"] in self.acted_units for unit in self.player_units):
-                        self._start_enemy_turn()
-                        return
-                
+
+                    return
+
                 else:
-                    # Player is selecting a unit
+                    # Player is selecting a different unit - reset to select phase
                     target = self._get_grid_value(grid_x, grid_y)
                     if target in self.player_units and target["id"] not in self.acted_units:
                         self.selected_unit = target
-                        self.move_range = self._calculate_move_range(target["position"], target["move_range"])
+                        self.current_phase = "select"  # Reset to select phase
+                        self.move_range = []  # Clear move range
+                        self.attack_range = []  # Clear attack range
                         self.battle_message = f"Selected {target['name']}"
+
+        elif self.current_phase == "walking":
+            # Allow selecting other units even during walking animation
+            target = self._get_grid_value(grid_x, grid_y)
+            if target and target in self.player_units and target["id"] not in self.acted_units:
+                # Switch to the new unit and reset to select phase
+                self.selected_unit = target
+                self.current_phase = "select"
+                self.move_range = []
+                self.attack_range = []
+                self.battle_message = f"Selected {target['name']}"
+                print(f"Selected new unit during walking: {target['name']}")
+            return
         
         elif self.current_phase == "attack":
             # Player is selecting an attack target
@@ -1323,7 +1398,15 @@ class BattleScene(Scene):
                         else:
                             self.battle_message = f"You attacked the {target['name']} for {damage} damage!"
                 
-                # End this unit's turn
+                # Mark this unit as having attacked
+                if self.selected_unit:
+                    self.selected_unit["has_attacked"] = True
+                    
+                    # Check if unit has both moved and attacked - if so, mark as fully acted
+                    if self.selected_unit.get("has_moved", False) and self.selected_unit.get("has_attacked", False):
+                        self.acted_units.add(self.selected_unit["id"])
+                        
+                acted_unit_id = self.selected_unit["id"] if self.selected_unit else None
                 self.selected_unit = None
                 self.move_range = []
                 self.attack_range = []
@@ -1347,16 +1430,24 @@ class BattleScene(Scene):
                                         self._set_grid_value(clear_x, clear_y, None)
                                         print(f"Final check: Cleared cell at ({clear_x}, {clear_y}) of defeated multi-tile unit")
                 
-                # End player turn automatically once all units have acted
-                if all(unit["id"] in self.acted_units for unit in self.player_units):
-                    self._start_enemy_turn()
+                # Note: Removed automatic turn ending - players can now use all their units
+                # Turn ends only when player manually ends turn or all units are unable to act
             
             else:
-                # Invalid attack target, switch back to select phase
-                self.current_phase = "select"
-                self.selected_unit = None
-                self.attack_range = []
-                self.battle_message = "Attack canceled"
+                # Check if player clicked on a different friendly unit
+                target = self._get_grid_value(grid_x, grid_y)
+                if target and target in self.player_units and target["id"] not in self.acted_units:
+                    # Switch to the new unit
+                    self.selected_unit = target
+                    self.current_phase = "select"
+                    self.attack_range = []
+                    self.battle_message = f"Selected {target['name']}"
+                else:
+                    # Invalid attack target, switch back to select phase
+                    self.current_phase = "select"
+                    self.selected_unit = None
+                    self.attack_range = []
+                    self.battle_message = "Attack canceled"
         
         elif self.current_phase == "ability":
             # Player is selecting an ability target
@@ -1436,25 +1527,38 @@ class BattleScene(Scene):
                     else:
                         self.battle_message = f"You used {ability_name} on {target['name']} for {damage} damage!"
                     
-                    # End this unit's turn
-                    self.acted_units.add(self.selected_unit["id"])
+                    # Mark this unit as having attacked (abilities count as attacks)
+                    self.selected_unit["has_attacked"] = True
+                    
+                    # Check if unit has both moved and attacked - if so, mark as fully acted
+                    if self.selected_unit.get("has_moved", False) and self.selected_unit.get("has_attacked", False):
+                        self.acted_units.add(self.selected_unit["id"])
+                        
                     self.selected_unit = None
                     self.move_range = []
                     self.attack_range = []
                     self.current_phase = "select"
                     
-                    # End player turn automatically once all units have acted
-                    if all(unit["id"] in self.acted_units for unit in self.player_units):
-                        self._start_enemy_turn()
+                    # Note: Removed automatic turn ending - players can now use all their units
+                    # Turn ends only when player manually ends turn or all units are unable to act
                 else:
                     # Invalid target
                     self.battle_message = f"Cannot use {ability_name} on this target."
             else:
-                # Invalid ability target, switch back to select phase
-                self.current_phase = "select"
-                self.selected_unit = None
-                self.attack_range = []
-                self.battle_message = "Ability canceled"
+                # Check if player clicked on a different friendly unit
+                target = self._get_grid_value(grid_x, grid_y)
+                if target and target in self.player_units and target["id"] not in self.acted_units:
+                    # Switch to the new unit
+                    self.selected_unit = target
+                    self.current_phase = "select"
+                    self.attack_range = []
+                    self.battle_message = f"Selected {target['name']}"
+                else:
+                    # Invalid ability target, switch back to select phase
+                    self.current_phase = "select"
+                    self.selected_unit = None
+                    self.attack_range = []
+                    self.battle_message = "Ability canceled"
     
     def _handle_button_click(self, button_id):
         """Handle clicks on UI buttons"""
@@ -1538,8 +1642,12 @@ class BattleScene(Scene):
                     self.selected_unit["used_abilities"] = set()
                 self.selected_unit["used_abilities"].add(ability_name)
                 
-                # Mark unit as having acted
-                self.acted_units.add(self.selected_unit["id"])
+                # Mark unit as having attacked (abilities count as attacks)
+                self.selected_unit["has_attacked"] = True
+                
+                # Check if unit has both moved and attacked - if so, mark as fully acted
+                if self.selected_unit.get("has_moved", False) and self.selected_unit.get("has_attacked", False):
+                    self.acted_units.add(self.selected_unit["id"])
                 
                 # Return to select phase
                 self.current_phase = "select"
@@ -1599,115 +1707,109 @@ class BattleScene(Scene):
         self.selected_unit = None
         self.battle_message = "Your turn. Select a unit to begin."
         self.last_action = "Enemy turn ended"
-        # Reset acted units for next turn
+        # Reset acted units and per-turn action flags for next turn
         self.acted_units = set()
+        for unit in self.player_units:
+            if isinstance(unit, dict):
+                if unit.get("has_moved"):
+                    unit["has_moved"] = False
+                if unit.get("has_attacked"):
+                    unit["has_attacked"] = False
     
     def _run_enemy_ai(self):
-        """Run a simple enemy AI for all enemy units, then hand turn back to player."""
+        """Run an enhanced, tactical enemy AI turn, then hand control back to player."""
         if not self.enemy_units:
             self._end_enemy_turn()
             return
+        # Use enhanced tactical AI planning from game manager
+        try:
+            actions = self.game_manager.ai_system.execute_ai_turn(self, self.enemy_units, self.player_units)
+        except Exception:
+            actions = []
 
-        # Process each enemy unit independently
-        for enemy_unit in list(self.enemy_units):
-            if not self.player_units:
-                break
-
-            # Find nearest player unit
-            nearest_player_unit = None
-            nearest_distance = float("inf")
-            for player_unit in self.player_units:
-                distance = self._calculate_distance(enemy_unit["position"], player_unit["position"])
-                if distance < nearest_distance:
-                    nearest_distance = distance
-                    nearest_player_unit = player_unit
-
-            if not nearest_player_unit:
-                continue
-
-            # If in range, attack
-            if nearest_distance <= enemy_unit.get("attack_range", 1):
-                damage = max(5, enemy_unit.get("attack", 10) - nearest_player_unit.get("defense", 0) // 2)
-                damage += random.randint(-3, 3)
-                nearest_player_unit["hp"] = max(0, nearest_player_unit["hp"] - damage)
-                self.battle_message = f"Enemy {enemy_unit['name']} attacks {nearest_player_unit['name']} for {damage} damage!"
-
-                # Handle defeat of player unit
-                if nearest_player_unit["hp"] <= 0:
-                    # Remove sprite if present
-                    if nearest_player_unit["id"] in self.unit_sprites:
-                        del self.unit_sprites[nearest_player_unit["id"]]
-
-                    # Clear all occupied cells
-                    start_x, start_y = nearest_player_unit["position"]
-                    unit_size = nearest_player_unit.get("size", (1, 1))
-                    for dx in range(unit_size[0]):
-                        for dy in range(unit_size[1]):
-                            cx, cy = start_x + dx, start_y + dy
-                            if 0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]:
-                                if self.grid[cx][cy] == nearest_player_unit:
-                                    self.grid[cx][cy] = None
-
-                    if nearest_player_unit in self.player_units:
-                        self.player_units.remove(nearest_player_unit)
-
-                    # If no players remain, trigger defeat
-                    if not self.player_units:
-                        self.battle_message = "Defeat! All your units are lost."
-                        pygame.time.set_timer(pygame.USEREVENT, 3000)
-                        pygame.event.post(pygame.event.Event(pygame.USEREVENT, {"action": "defeat"}))
-                        return
-
-                continue  # This enemy acted; move to next
-
-            # Otherwise, move one step toward nearest player if possible
-            current_x, current_y = enemy_unit["position"]
-            target_x, target_y = nearest_player_unit["position"]
-
-            step_dx = 0
-            step_dy = 0
-            if abs(target_x - current_x) >= abs(target_y - current_y):
-                step_dx = 1 if target_x > current_x else -1 if target_x < current_x else 0
-            else:
-                step_dy = 1 if target_y > current_y else -1 if target_y < current_y else 0
-
-            new_x = current_x + step_dx
-            new_y = current_y + step_dy
-
-            # Validate destination for entire unit size
-            unit_size = enemy_unit.get("size", (1, 1))
-            can_move = True
+        # Local helpers
+        def ai_try_move(unit, to_pos):
+            if not to_pos:
+                return False
+            nx, ny = to_pos
+            if not (0 <= nx < self.grid_size[0] and 0 <= ny < self.grid_size[1]):
+                return False
+            unit_size = unit.get("size", (1, 1))
+            # Validate destination area
             for dx in range(unit_size[0]):
                 for dy in range(unit_size[1]):
-                    cx, cy = new_x + dx, new_y + dy
+                    cx, cy = nx + dx, ny + dy
                     if not (0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]):
-                        can_move = False
-                        break
-                    cell_unit = self.grid[cx][cy]
-                    if cell_unit is not None and cell_unit is not enemy_unit:
-                        can_move = False
-                        break
-                if not can_move:
-                    break
+                        return False
+                    cell_val = self._get_grid_value(cx, cy)
+                    if cell_val is not None and cell_val is not unit:
+                        return False
+            # Clear old
+            ox, oy = unit["position"]
+            if self._get_grid_value(ox, oy) == unit:
+                self._set_grid_value(ox, oy, None)
+            for dx in range(unit_size[0]):
+                for dy in range(unit_size[1]):
+                    cx, cy = ox + dx, oy + dy
+                    if 0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]:
+                        if self._get_grid_value(cx, cy) == unit:
+                            self._set_grid_value(cx, cy, None)
+            # Place new
+            unit["position"] = (nx, ny)
+            self._set_grid_value(nx, ny, unit)
+            for dx in range(unit_size[0]):
+                for dy in range(unit_size[1]):
+                    cx, cy = nx + dx, ny + dy
+                    if 0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]:
+                        if self._get_grid_value(cx, cy) is None:
+                            self._set_grid_value(cx, cy, unit)
+            return True
 
-            if can_move:
-                # Clear old cells
+        def ai_perform_attack(attacker, target):
+            damage = max(5, attacker.get("attack", 10) - target.get("defense", 0) // 2) + random.randint(-3, 3)
+            target["hp"] = max(0, target["hp"] - damage)
+            self.battle_message = f"Enemy {attacker['name']} attacks {target['name']} for {damage} damage!"
+            if target["hp"] <= 0:
+                # Remove sprite
+                if target["id"] in self.unit_sprites:
+                    del self.unit_sprites[target["id"]]
+                # Clear cells
+                sx, sy = target["position"]
+                unit_size = target.get("size", (1, 1))
                 for dx in range(unit_size[0]):
                     for dy in range(unit_size[1]):
-                        cx, cy = current_x + dx, current_y + dy
+                        cx, cy = sx + dx, sy + dy
                         if 0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]:
-                            if self.grid[cx][cy] == enemy_unit:
-                                self.grid[cx][cy] = None
+                            if self._get_grid_value(cx, cy) == target:
+                                self._set_grid_value(cx, cy, None)
+                if target in self.player_units:
+                    self.player_units.remove(target)
+                if not self.player_units:
+                    self.battle_message = "Defeat! All your units are lost."
+                    pygame.time.set_timer(pygame.USEREVENT, 3000)
+                    pygame.event.post(pygame.event.Event(pygame.USEREVENT, {"action": "defeat"}))
+                    return True
+            return False
 
-                # Set new position and fill new cells
-                enemy_unit["position"] = (new_x, new_y)
-                for dx in range(unit_size[0]):
-                    for dy in range(unit_size[1]):
-                        cx, cy = new_x + dx, new_y + dy
-                        if 0 <= cx < self.grid_size[0] and 0 <= cy < self.grid_size[1]:
-                            self.grid[cx][cy] = enemy_unit
+        if actions:
+            # First perform planned moves
+            for action in actions:
+                if action.get("type") == "move":
+                    unit = action.get("unit")
+                    to_pos = action.get("to")
+                    if unit and to_pos:
+                        if ai_try_move(unit, to_pos):
+                            self.battle_message = f"Enemy {unit['name']} repositions."
 
-                self.battle_message = f"Enemy {enemy_unit['name']} moves."
+            # Then perform planned attacks
+            for action in actions:
+                if action.get("type") == "attack":
+                    unit = action.get("unit")
+                    target = action.get("target")
+                    if unit and target and target in self.player_units:
+                        defeated = ai_perform_attack(unit, target)
+                        if defeated:
+                            return
 
         # Enemy finished; return control to player
         self._end_enemy_turn()
@@ -1835,7 +1937,7 @@ class BattleScene(Scene):
                         continue
 
                     # Skip if occupied
-                    if self.grid[new_x][new_y] is not None:
+                    if self._get_grid_value(new_x, new_y) is not None:
                         continue
 
                     # Add to result and check in next iteration
@@ -1919,8 +2021,8 @@ class BattleScene(Scene):
             for dy in range(size_h):
                 gx, gy = start_x + dx, start_y + dy
                 if 0 <= gx < self.grid_size[0] and 0 <= gy < self.grid_size[1]:
-                    if self.grid[gx][gy] == unit:
-                        self.grid[gx][gy] = None
+                    if self._get_grid_value(gx, gy) == unit:
+                        self._set_grid_value(gx, gy, None)
 
         # Remove from appropriate list
         if is_enemy:

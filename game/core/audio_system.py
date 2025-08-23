@@ -74,6 +74,12 @@ class AudioSystem:
         self._create_procedural_sound("critical_hit", frequency=600, duration=0.4, wave_type="critical")
         self._create_procedural_sound("impact", frequency=80, duration=0.15, wave_type="thud")
         self._create_procedural_sound("unit_death", frequency=50, duration=0.6, wave_type="death_rattle")
+
+        # Walking/movement sounds
+        self._create_procedural_sound("footstep_light", frequency=200, duration=0.1, wave_type="thud")
+        self._create_procedural_sound("footstep_heavy", frequency=100, duration=0.15, wave_type="thud")
+        self._create_procedural_sound("armor_clank", frequency=400, duration=0.08, wave_type="metallic")
+        self._create_procedural_sound("movement_start", frequency=300, duration=0.2, wave_type="burst")
     
     def _create_procedural_sound(self, name: str, frequency: int, duration: float,
                                wave_type: str = "sine", fade_out: float = 0.7, burst_count: int = 1):
@@ -305,15 +311,37 @@ class AudioSystem:
         """Play UI-related sounds"""
         ui_sounds = {
             "button_click": "button_click",
-            "button_hover": "button_hover", 
+            "button_hover": "button_hover",
             "menu_open": "menu_transition",
             "turn_start": "turn_bell",
             "victory": "victory_fanfare",
             "defeat": "defeat_sound"
         }
-        
+
         if action in ui_sounds:
             self.play_sound(ui_sounds[action])
+
+    def play_movement_sound(self, unit_type: str = "generic", sound_type: str = "footstep"):
+        """Play movement-related sounds"""
+        movement_sounds = {
+            "footstep": "footstep_light",
+            "heavy_footstep": "footstep_heavy",
+            "armor_clank": "armor_clank",
+            "movement_start": "movement_start"
+        }
+
+        sound_name = movement_sounds.get(sound_type, "footstep_light")
+
+        # Adjust volume based on unit type
+        volume = 0.3  # Base volume
+        if unit_type in ["devastator", "terminator", "dreadnought"]:
+            volume = 0.5  # Heavier units make more noise
+            if sound_type == "footstep":
+                sound_name = "footstep_heavy"
+        elif unit_type in ["scout", "tau"]:
+            volume = 0.2  # Lighter units are quieter
+
+        self.play_sound(sound_name, volume)
     
     def get_recommended_battle_music(self, player_faction: str, enemy_faction: str) -> str:
         """Get recommended battle music based on factions"""
